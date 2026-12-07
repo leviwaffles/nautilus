@@ -67,6 +67,14 @@ body.dragging #strip, body.tab-drag #strip { -webkit-app-region: no-drag; }
 .tab.active .ico img { filter: url(#duo-on-paper); }
 .ico .spin { position: absolute; inset: 0; border: 1.2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 610ms linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+/* Loading: the golden spiral draws itself in, then unwinds (1597ms each way, a Fibonacci number). */
+.ico .spiral { position: absolute; inset: 0; display: block; }
+.ico .spiral svg { width: 13px; height: 13px; display: block; overflow: visible; }
+.ico .spiral path { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 1 1; animation: spiralTrace 1597ms var(--ease) infinite alternate; }
+@keyframes spiralTrace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .ico .spiral path { animation: none; stroke-dashoffset: 0; }
+}
 
 .strip-btn {
   margin: var(--s3) 0; border-radius: var(--radius); border: 1px solid transparent; width: 34px; flex-shrink: 0;

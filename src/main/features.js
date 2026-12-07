@@ -157,17 +157,13 @@ function init(c) {
   handle('default-state', async () => (await isDefault()) ? 'This is your default browser' : 'Open links from other apps here');
 
   // ---------- updates ----------
-  handle('check-update', async () => {
-    try {
-      const r = await net.fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': APP_NAME } });
-      if (!r.ok) return 'Up to date (' + app.getVersion() + ')';
-      const j = await r.json();
-      const latest = String(j.tag_name || '').replace(/^v/, '');
-      if (latest && newer(latest, app.getVersion())) { shell.openExternal(j.html_url); return 'Version ' + latest + ' is available'; }
-      return 'Up to date (' + app.getVersion() + ')';
-    } catch (e) { return 'Could not check right now'; }
-  });
-
+  // Installed copies update themselves from the GitHub releases feed: a new version
+  // downloads quietly in the background and is installed the next time Nautilus closes
+  // (or straight away from Settings > About > Restart to update).
+  const updater = require('./updater');
+  updater.start((state) => ctx.broadcast('feature-event', { type: 'update', state }));
+  handle('check-update', () => updater.check());
+  handle('install-update', () => updater.install());
   loadSavedExtensions();
   // Installed copies list themselves under Windows' default browser choices.
   if (app.isPackaged) registerAsBrowser().catch(() => {});

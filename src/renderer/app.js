@@ -9,6 +9,28 @@
   const boot = JSON.parse(qs.get('boot') || '{}');
 
   const App = window.App = window.App || {};
+  // The sharpest icon a page offers: an SVG first, then the largest PNG (apple-touch-icon
+  // included), so the 13px tab icon is drawn from a big source rather than a 16px .ico.
+  const ICON_JS = `[...document.querySelectorAll('link[rel~="icon" i],link[rel="shortcut icon" i],link[rel~="apple-touch-icon" i],link[rel~="apple-touch-icon-precomposed" i],link[rel="mask-icon" i]')]
+    .map(l => ({ href: l.href, sizes: l.getAttribute('sizes') || '', type: l.type || '', rel: l.rel.toLowerCase() }))`;
+  async function bestIcon(wv, fallback) {
+    try {
+      const links = await wv.executeJavaScript(ICON_JS);
+      if (!Array.isArray(links) || !links.length) return fallback[0] || '';
+      const score = (l) => {
+        if (!/^https?:|^data:image\//.test(l.href)) return -1;
+        if (/svg/.test(l.type) || /\.svg(\?|$)/i.test(l.href)) return l.rel === 'mask-icon' ? 900 : 1000;
+        if (/any/i.test(l.sizes)) return 950;
+        // Touch icons are padded tiles that look tiny at 13px, so only use them as a last resort.
+        if (/apple-touch/.test(l.rel)) return 12;
+        const px = Math.max(0, ...String(l.sizes).split(/\s+/).map((s) => parseInt(s, 10) || 0));
+        return px ? Math.min(px, 512) : 16;
+      };
+      const best = links.map((l) => [score(l), l.href]).filter((x) => x[0] >= 0).sort((a, b) => b[0] - a[0])[0];
+      return best ? best[1] : fallback[0] || '';
+    } catch (e) { return fallback[0] || ''; }
+  }
+
   Object.assign(App, {
     tabs: [],
     activeId: null,
@@ -162,7 +184,12 @@
       if (!IS_PRIVATE) api.historyTitle({ url: t.url, title: t.title });
       saveState();
     });
-    wv.addEventListener('page-favicon-updated', (e) => { t.favicon = (e.favicons || [])[0] || ''; renderTab(t); });
+    wv.addEventListener('page-favicon-updated', (e) => {
+      const list = e.favicons || [];
+      t.favicon = list[0] || '';
+      renderTab(t);
+      bestIcon(wv, list).then((u) => { if (u && u !== t.favicon) { t.favicon = u; renderTab(t); } });
+    });
     wv.addEventListener('media-started-playing', () => { t.audible = true; renderTab(t); if (isActive()) updateToolbar(); });
     wv.addEventListener('media-paused', () => { t.audible = false; renderTab(t); if (isActive()) updateToolbar(); });
     wv.addEventListener('did-fail-load', (e) => {
@@ -252,7 +279,7 @@
     if (p.ico._key !== key) {
       p.ico._key = key;
       p.ico.replaceChildren();
-      if (t.loading) p.ico.append(h('span.spin'));
+      if (t.loading) p.ico.append(U.spiral());
       else if (t.favicon) {
         const img = h('img', { src: t.favicon, alt: '' });
         img.onerror = () => { p.ico.replaceChildren(U.icon('globe', 13, 1.4)); };

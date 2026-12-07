@@ -298,7 +298,20 @@
     } });
     return true;
   };
-  App.inits.push(async () => { App.perms = await api.storeRead('permissions', {}); api.onStoreChanged(({ name, value }) => { if (name === 'permissions') App.perms = value; }); });
+  // ---------- updates: a downloaded version is announced once, and Settings > About installs it ----------
+  App.inits.push(() => {
+    let told = '';
+    api.onFeature((ev) => {
+      if (!ev || ev.type !== 'update') return;
+      const s = ev.state;
+      App.updateReady = s.status === 'ready';
+      if (s.status === 'ready') App.updateState = 'Restart to update to ' + s.next;
+      else if (s.status === 'downloading') App.updateState = 'Downloading ' + s.next + (s.percent != null ? ' · ' + s.percent + '%' : '');
+      if (App.panelName && App.panelName() === 'settings') App.refreshPanel('settings');
+      if (s.status === 'ready' && told !== s.next) { told = s.next; U.toast('Nautilus ' + s.next + ' is ready. It installs when you close Nautilus, or now from Settings.'); }
+    });
+  });
+  App.inits.push(async () => { App.perms =await api.storeRead('permissions', {}); api.onStoreChanged(({ name, value }) => { if (name === 'permissions') App.perms = value; }); });
 
   // ---------- permission prompts ----------
   const PERM_TEXT = { media: 'use your camera and microphone', geolocation: 'know your location', notifications: 'show notifications', midi: 'use MIDI devices', 'clipboard-read': 'read your clipboard', 'display-capture': 'share your screen', openExternal: 'open another app', 'idle-detection': 'know when you are idle', hid: 'use HID devices', serial: 'use serial ports', usb: 'use USB devices', 'speaker-selection': 'choose your speakers', 'storage-access': 'use its cookies here', 'top-level-storage-access': 'use its cookies here' };

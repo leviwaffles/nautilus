@@ -239,6 +239,15 @@ window.App = window.App || { inits: [], commands: {} };
     toastTimer = setTimeout(() => el.classList.remove('show'), 2584);
   };
 
+  // The loading mark: the Nautilus spiral tracing itself in, then out, while turning.
+  const SPIRAL = 'M0 21 A21 21 0 0 1 21 0 A13 13 0 0 1 34 13 A8 8 0 0 1 26 21 A5 5 0 0 1 21 16 A3 3 0 0 1 24 13 A2 2 0 0 1 26 15 A1 1 0 0 1 25 16';
+  U.spiral = () => {
+    const wrap = document.createElement('span');
+    wrap.className = 'spiral';
+    wrap.innerHTML = '<svg viewBox="-2 -8.5 38 38" aria-hidden="true"><path pathLength="1" d="' + SPIRAL + '"/></svg>';
+    return wrap;
+  };
+
   // Uncaught errors in the browser UI go to the log file.
   window.addEventListener('error', (e) => { try { api.log('error', e.message, (e.filename || '').split('?')[0] + ':' + e.lineno, e.error && e.error.stack || ''); } catch (x) {} });
   window.addEventListener('unhandledrejection', (e) => { try { api.log('rejection', e.reason && (e.reason.stack || e.reason.message) || e.reason); } catch (x) {} });
