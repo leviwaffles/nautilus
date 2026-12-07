@@ -52,6 +52,24 @@ window.App = window.App || { inits: [], commands: {} };
     return svg;
   };
 
+  // Solid versions of the six panel icons, shown on hover and while a panel is open.
+  // Parts drawn in var(--paper) are the cut-outs (clock hands, keys).
+  const SOLID = {
+    bookmarks: '<path d="M3.5 1.5h6v10l-3-2.5-3 2.5z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>',
+    extensions: '<path d="M2 4.5h2.5a1.5 1.5 0 1 1 3 0H10v2.5a1.5 1.5 0 1 1 0 3v2H2z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>',
+    shortcuts: '<rect x="1" y="3" width="11" height="7" rx="1.5" fill="currentColor"/><path d="M4 8h5M4 5.6h.01M6.5 5.6h.01M9 5.6h.01" stroke="var(--paper)" stroke-width="1.3" stroke-linecap="round"/>',
+    history: '<circle cx="6.5" cy="6.5" r="5.6" fill="currentColor"/><path d="M6.5 3.5v3l2 1.5" stroke="var(--paper)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>',
+    downloads: '<path d="M5 1.2h3v4.3h2.6L6.5 9.6 2.4 5.5H5z" fill="currentColor" stroke="currentColor" stroke-width="0.6" stroke-linejoin="round"/><path d="M2 11.6h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+    settings: '<path d="M2 4h9M2 9h9" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><circle cx="4.5" cy="4" r="2.1" fill="currentColor"/><circle cx="8.5" cy="9" r="2.1" fill="currentColor"/>'
+  };
+  U.iconSolid = function (name) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('width', 13); svg.setAttribute('height', 13); svg.setAttribute('viewBox', '0 0 13 13');
+    svg.setAttribute('fill', 'none'); svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = SOLID[name] || '';
+    return svg;
+  };
+
   // ---------- URLs and search ----------
   U.engines = {
     duckduckgo: { name: 'DuckDuckGo', url: 'https://duckduckgo.com/?q=%s' },

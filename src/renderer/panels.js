@@ -20,7 +20,9 @@
 
   SECTIONS.forEach(([key, label, kbd]) => {
     const name = label + (kbd ? ' (' + kbd + ')' : '');
-    const b = h('button.tb', { 'aria-label': name, title: name, 'aria-expanded': 'false' }, U.icon(key));
+    const line = U.icon(key); line.classList.add('ln');
+    const solid = U.iconSolid(key); solid.classList.add('sd');
+    const b = h('button.tb', { 'aria-label': name, title: name, 'aria-expanded': 'false' }, line, solid);
     b.addEventListener('click', () => (open === key ? App.closePanel() : App.openPanel(key)));
     btns[key] = b;
     $('tools').append(b);

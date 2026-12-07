@@ -91,8 +91,12 @@ body.dragging #strip, body.tab-drag #strip { -webkit-app-region: no-drag; }
   transition: border-color var(--t2) var(--ease), background-color var(--t2) var(--ease), color var(--t2) var(--ease), opacity var(--t2) var(--ease);
 }
 .tb:hover, .tb.on { border-color: var(--ink); }
-/* A panel's icon fills in while its panel is open. */
-#tools .tb.on { background: var(--ink); color: var(--paper); }
+/* Panel icons: no box. The glyph itself fills in on hover and while its panel is open. */
+#tools .tb, #tools .tb:hover, #tools .tb.on { border-color: transparent; background: transparent; position: relative; }
+#tools .tb svg { transition: opacity var(--t2) var(--ease); }
+#tools .tb .sd { position: absolute; left: 50%; top: 50%; margin: -6.5px 0 0 -6.5px; opacity: 0; }
+#tools .tb:hover .ln, #tools .tb.on .ln { opacity: 0; }
+#tools .tb:hover .sd, #tools .tb.on .sd { opacity: 1; }
 .tb:disabled svg { stroke-dasharray: 1.5 1.5; }
 .tb:disabled:hover { border-color: transparent; }
 .tb.small { width: 21px; height: 21px; }
