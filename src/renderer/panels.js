@@ -90,6 +90,7 @@
     if (view.search) nodes.push(view.search);
     const b = h('div.panel-body', null, view.body);
     nodes.push(b);
+    panelEl.classList.toggle('wide', !!view.wide);
     panelEl.replaceChildren(...nodes);
     if (scroll) b.scrollTop = scroll;
     if (view.focus) view.focus.focus();
@@ -316,7 +317,18 @@
     App.downloads = [d, ...App.downloads.filter((x) => x.id !== d.id)];
     if (first && d.state === 'progressing') U.toast('Downloading ' + d.name);
     if (d.state === 'completed') U.toast('Downloaded ' + d.name);
-    btns.downloads.classList.toggle('busy', [...live.values()].some((x) => x.state === 'progressing' || x.state === 'paused'));
+    // The toolbar button turns into a spiral that fills with the combined progress.
+    const going = [...live.values()].filter((x) => x.state === 'progressing' || x.state === 'paused');
+    const b = btns.downloads;
+    b.classList.toggle('busy', going.length > 0);
+    let ring = b.querySelector('.dl-spiral');
+    if (going.length) {
+      const total = going.reduce((s, x) => s + (x.total || 0), 0);
+      const got = going.reduce((s, x) => s + (x.total ? x.received : 0), 0);
+      const p = going.every((x) => x.total) && total ? got / total : null;
+      if (!ring) { ring = U.spiralProgress(p, 16); ring.classList.add('dl-spiral'); b.append(ring); }
+      else U.setSpiralProgress(ring, p);
+    } else if (ring) ring.remove();
     App.refreshPanel('downloads');
   };
   VIEWS.downloads = () => {
@@ -331,7 +343,7 @@
       else if (done) sub = U.bytes(d.total || d.received) + (/\.(pdf|png|jpe?g|gif|webp|svg|txt|html?)$/i.test(d.name) ? ' · Opens in the browser' : ' · Drag to your desktop');
       else sub = d.state === 'cancelled' ? 'Cancelled' : 'Failed';
       let c = null;
-      if (going) { const pct = d.total ? Math.min(100, (d.received / d.total) * 100) : 38.2; c = h('span.bar', null, h('span', { style: { width: pct + '%' } })); }
+      if (going) c = U.spiralProgress(d.total ? d.received / d.total : null, 34);
       else if (done) c = 'Done';
       const r = row({
         a: d.name, b: sub, c,
@@ -361,6 +373,7 @@
   };
 
   // ---------------- settings ----------------
+  let settingsSection = 'Search';
   const S = (k) => App.settings[k];
   const set = (patch) => { App.settings = { ...App.settings, ...patch }; api.settingsWrite(patch); };
   function toggleRow(key, a, b, after) { return row({ a, b, c: sw(!!S(key), (v) => { set({ [key]: v }); after && after(v); }, a) }); }
@@ -387,7 +400,23 @@
       row({ a: 'Clear browsing data', b: 'History, cookies and cache', c: '›', onClick: () => push({ view: 'clear', title: 'Clear browsing data' }) }),
       row({ a: 'About', b: (App.name || '') + ' ' + (App.version || ''), c: App.updateState || 'Check for updates', onClick: async () => { if (App.updateReady) return api.invoke('install-update'); App.updateState = 'Checking…'; App.refreshPanel('settings'); App.updateState = await api.invoke('check-update'); App.refreshPanel('settings'); } })
     ];
-    return { title: 'Settings', body };
+    // A golden rectangle: sections on the left (233px), the chosen section's rows on the right (377px).
+    const groups = [
+      ['Search', [0, 1]],
+      ['Browsing', [2, 4, 5, 6, 7]],
+      ['Privacy', [3, 11, 14]],
+      ['Autofill and downloads', [8, 9, 10]],
+      ['Import and default', [12, 13]],
+      ['About', [15]]
+    ];
+    if (!groups.some((g) => g[0] === settingsSection)) settingsSection = groups[0][0];
+    const nav = h('nav.set-nav', { 'aria-label': 'Settings sections' }, ...groups.map(([name]) => {
+      const b = h('button.set-tab' + (name === settingsSection ? '.on' : ''), { type: 'button', text: name, 'aria-current': name === settingsSection ? 'true' : null });
+      b.addEventListener('click', () => { settingsSection = name; App.refreshPanel('settings'); });
+      return b;
+    }));
+    const pane = h('div.set-pane', null, ...groups.find((g) => g[0] === settingsSection)[1].map((i) => body[i]));
+    return { title: 'Settings', body: h('div.set-split', null, nav, pane), wide: true };
   };
 
   VIEWS.perms = () => {

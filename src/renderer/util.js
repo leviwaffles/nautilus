@@ -248,6 +248,29 @@ window.App = window.App || { inits: [], commands: {} };
     return wrap;
   };
 
+  // Download progress: the same spiral, filling from its eye outward like a growing shell.
+  // The part still to come is a dotted guide; p is 0..1, or null when the size is unknown
+  // (then it traces like the loading mark).
+  U.spiralProgress = (p, size = 21) => {
+    const wrap = document.createElement('span');
+    wrap.className = 'spiral-progress' + (p == null ? ' unknown' : '');
+    wrap.style.width = wrap.style.height = size + 'px';
+    wrap.innerHTML = '<svg viewBox="-2 -8.5 38 38" aria-hidden="true">' +
+      '<path class="track" pathLength="1" d="' + SPIRAL + '"/>' +
+      '<path class="fill" pathLength="1" d="' + SPIRAL + '"/></svg>';
+    U.setSpiralProgress(wrap, p);
+    return wrap;
+  };
+  U.setSpiralProgress = (wrap, p) => {
+    const fill = wrap.querySelector('.fill');
+    wrap.classList.toggle('unknown', p == null);
+    if (p == null) { fill.style.strokeDasharray = ''; return; }
+    const v = Math.max(0, Math.min(1, p));
+    // The path runs from the outer edge to the eye, so show its last v of length.
+    fill.style.strokeDasharray = `0 ${(1 - v).toFixed(4)} ${v.toFixed(4)} 1`;
+    wrap.setAttribute('aria-label', Math.round(v * 100) + '%');
+  };
+
   // Uncaught errors in the browser UI go to the log file.
   window.addEventListener('error', (e) => { try { api.log('error', e.message, (e.filename || '').split('?')[0] + ':' + e.lineno, e.error && e.error.stack || ''); } catch (x) {} });
   window.addEventListener('unhandledrejection', (e) => { try { api.log('rejection', e.reason && (e.reason.stack || e.reason.message) || e.reason); } catch (x) {} });

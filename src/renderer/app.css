@@ -72,9 +72,20 @@ body.dragging #strip, body.tab-drag #strip { -webkit-app-region: no-drag; }
 .ico .spiral svg { width: 13px; height: 13px; display: block; overflow: visible; }
 .ico .spiral path { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 1 1; animation: spiralTrace 1597ms var(--ease) infinite alternate; }
 @keyframes spiralTrace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+/* Download progress: the spiral fills from its eye outward; the rest is a dotted guide. */
+.spiral-progress { display: inline-block; flex-shrink: 0; }
+.spiral-progress svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.spiral-progress path { fill: none; stroke: currentColor; stroke-linecap: round; }
+.spiral-progress .track { stroke-width: 1.6; stroke-dasharray: 0.006 0.016; }
+.spiral-progress .fill { stroke-width: 2.6; transition: stroke-dasharray var(--t2) var(--ease); }
+.spiral-progress.unknown .fill { stroke-dasharray: 1 1; animation: spiralTrace 1597ms var(--ease) infinite alternate; }
 @media (prefers-reduced-motion: reduce) {
   .ico .spiral path { animation: none; stroke-dashoffset: 0; }
+  .spiral-progress.unknown .fill { animation: none; stroke-dasharray: 0.382 1; }
 }
+/* Toolbar: while something downloads, the downloads button shows the filling spiral. */
+#tools .tb .dl-spiral { position: absolute; left: 50%; top: 50%; margin: -8px 0 0 -8px; width: 16px; height: 16px; }
+#tools .tb.busy .ln, #tools .tb.busy .sd { opacity: 0 !important; }
 
 .strip-btn {
   margin: var(--s3) 0; border-radius: var(--radius); border: 1px solid transparent; width: 34px; flex-shrink: 0;
@@ -177,6 +188,15 @@ webview.active { visibility: visible; opacity: 1; }
   transform-origin: top right; animation: panelIn var(--t3) var(--ease);
 }
 .panel.out { animation: panelOut var(--t2) var(--ease) forwards; }
+/* Settings: a golden rectangle, 610 x 377, split 233 | 377. */
+.panel.wide { width: 610px; height: 377px; max-height: calc(100% - 21px); }
+.panel.wide .panel-body { padding: 0; display: flex; }
+.set-split { display: flex; flex: 1; min-height: 0; border-top: 1px solid var(--ink); }
+.set-nav { flex: 0 0 233px; width: 233px; border-right: 1px solid var(--ink); padding: var(--s13); display: flex; flex-direction: column; gap: var(--s3); overflow: auto; }
+.set-tab { text-align: left; min-height: 34px; padding: 0 var(--s13); border-radius: var(--radius); border: 1px solid transparent; transition: background-color var(--t2) var(--ease), color var(--t2) var(--ease), border-color var(--t2) var(--ease); }
+.set-tab:hover { border-color: var(--ink); }
+.set-tab.on { background: var(--ink); color: var(--paper); border-color: var(--ink); font-weight: 600; }
+.set-pane { flex: 1; min-width: 0; overflow: auto; padding: var(--s5) var(--s21) var(--s21); }
 .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s13); padding: var(--s21) var(--s21) var(--s13); }
 .panel-head h2 { margin: 0; font-size: var(--fs-2); line-height: var(--lh-2); font-weight: 600; }
 .panel-body { overflow: auto; padding: 0 var(--s21) var(--s21); flex: 1; min-height: 0; }
