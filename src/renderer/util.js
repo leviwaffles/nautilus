@@ -1,4 +1,5 @@
 // Small helpers shared by the UI scripts.
+window.App = window.App || { inits: [], commands: {} };
 (function () {
   const U = {};
 

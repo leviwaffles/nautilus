@@ -247,6 +247,7 @@ function onDownload(item, wc, isPrivate) {
   const id = 'd' + Date.now() + Math.floor(Math.random() * 1e4);
   const rec = { id, name: item.getFilename(), url: item.getURL(), path: '', received: 0, total: item.getTotalBytes(), state: 'progressing', at: Date.now(), isPrivate };
   liveDownloads.set(id, item);
+  if (wc && wc.hostWebContents) wc.hostWebContents.send('download-started', wc.id);
   const push = () => { rec.path = item.getSavePath() || rec.path; rec.name = rec.path ? path.basename(rec.path) : rec.name; broadcast('download-update', rec); };
   push();
   item.on('updated', (_e, state) => {

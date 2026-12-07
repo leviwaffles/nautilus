@@ -248,6 +248,12 @@ webview.active { visibility: visible; opacity: 1; }
 #status.show { opacity: 1; }
 #autofill-chip { position: absolute; z-index: 17; }
 
+/* error page */
+#errpage { position: absolute; inset: 0; z-index: 11; background: var(--paper); animation: fadeIn var(--t2) var(--ease); }
+#errpage .err { position: absolute; left: 50%; top: 38.2%; transform: translate(-50%, -50%); width: min(610px, calc(100% - 68px)); }
+#errpage h1 { margin: 0 0 var(--s8); font-size: var(--fs-3); line-height: 1.236; font-weight: 600; }
+#errpage p { margin: 0 0 var(--s21); }
+
 /* reader mode */
 #reader { position: absolute; inset: 0; z-index: 12; background: var(--paper); overflow: auto; display: none; user-select: text; }
 #reader.show { display: block; animation: fadeIn var(--t3) var(--ease); }

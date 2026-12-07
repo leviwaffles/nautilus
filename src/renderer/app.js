@@ -8,14 +8,13 @@
   const PARTITION = qs.get('partition') || 'persist:main';
   const boot = JSON.parse(qs.get('boot') || '{}');
 
-  const App = window.App = {
+  const App = window.App = window.App || {};
+  Object.assign(App, {
     tabs: [],
     activeId: null,
     settings: {},
-    bookmarks: [],
-    zoom: {},
     isPrivate: IS_PRIVATE
-  };
+  });
   let uid = 0;
   const newId = () => 't' + (++uid);
 
@@ -58,6 +57,7 @@
     showNewTab(!t.url);
     App.closeFind && App.closeFind(true);
     App.showReader && App.showReader(t);
+    App.showError && App.showError(t);
     App.closePanel && App.closePanel();
     if (!t.url) setTimeout(() => $('nt-q').focus(), 0);
     else if (t.addrDraft) { $('addr').focus(); $('addr').value = t.addrDraft; }
@@ -106,6 +106,7 @@
     t.error = null;
     t.reader = false;
     App.showReader && App.showReader(t);
+    App.showError && App.showError(t);
     const wasEmpty = !t.url;
     t.url = url;
     t.title = U.pretty(url);
@@ -165,9 +166,10 @@
     wv.addEventListener('media-started-playing', () => { t.audible = true; renderTab(t); if (isActive()) updateToolbar(); });
     wv.addEventListener('media-paused', () => { t.audible = false; renderTab(t); if (isActive()) updateToolbar(); });
     wv.addEventListener('did-fail-load', (e) => {
-      if (!e.isMainFrame || e.errorCode === -3) return;
+      if (!e.isMainFrame || e.errorCode === -3 || e.errorCode === -2 && t.downloading) return;
       t.error = { code: e.errorCode, desc: e.errorDescription, url: e.validatedURL };
       t.title = U.host(e.validatedURL) || 'Page not found';
+      t.favicon = '';
       renderTab(t);
       App.showError && App.showError(t);
     });
@@ -184,7 +186,7 @@
     t.url = url;
     try { t.canBack = t.wv.canGoBack(); t.canFwd = t.wv.canGoForward(); } catch (e) {}
     if (full) { t.favicon = ''; t.error = null; App.hideError && App.hideError(t); }
-    if (!IS_PRIVATE && /^https?:|^file:/.test(url)) api.historyAdd({ url, title: t.title });
+    if (!IS_PRIVATE && /^https?:|^file:/.test(url)) { api.historyAdd({ url, title: t.title }); App.historyChanged && App.historyChanged(); }
     if (full && App.applyZoom) App.applyZoom(t);
     if (t.reader) { t.reader = false; App.showReader && App.showReader(t); }
     renderTab(t);
@@ -319,7 +321,7 @@
     $('star-btn').setAttribute('aria-pressed', starred ? 'true' : 'false');
     $('pip-btn').hidden = !t.audible;
     App.updateZoomChip && App.updateZoomChip(t);
-    document.title = (t.title || 'New tab') + ' · ' + (App.name || 'minimal-browser');
+    document.title = (t.title || 'New tab') + ' · ' + (App.name || 'Nautilus');
   }
   App.updateToolbar = updateToolbar;
 
@@ -470,6 +472,22 @@
   App.command = command;
   api.onCommand((cmd) => command(cmd));
 
+  // A link that turned out to be a download leaves the tab on the page it was on.
+  App.onDownloadStarted = (guestId) => {
+    const t = App.tabs.find((x) => x.wv && x.ready && x.wv.getWebContentsId() === guestId);
+    if (!t) return;
+    t.downloading = true;
+    setTimeout(() => { t.downloading = false; }, 2584);
+    const real = t.wv.getURL();
+    if (!real || real === 'about:blank') {
+      if (t.canBack === false && App.tabs.length > 1 && t.id !== App.activeId) return closeTab(t.id);
+      t.url = ''; t.title = 'New tab'; t.error = null;
+      if (t.id === App.activeId) { t.wv.classList.remove('active'); showNewTab(true); }
+    } else { t.url = real; t.title = t.wv.getTitle() || U.pretty(real); }
+    App.showError && App.showError(t);
+    renderTab(t); if (t.id === App.activeId) updateToolbar(); saveState();
+  };
+
   // Links that pages open in new windows or with middle-click become tabs.
   api.onOpenUrl(({ url, disposition, features }) => {
     if (!url || url === 'about:blank') return;
@@ -494,7 +512,7 @@
     if (IS_PRIVATE) { $('private-label').hidden = false; document.body.classList.add('private'); }
     App.settings = await api.settingsRead();
     api.onSettings((s) => { App.settings = s; App.onSettingsChanged && App.onSettingsChanged(s); });
-    if (App.init) await App.init();
+    for (const f of App.inits || []) { try { await f(); } catch (e) { console.error(e); } }
     const tabs = (boot.tabs || []).filter((t) => t && t.url);
     if (tabs.length) {
       tabs.forEach((t) => createTab({ url: t.url, title: t.title, pinned: t.pinned, muted: t.muted, activate: false, lazy: true }));

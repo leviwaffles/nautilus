@@ -51,6 +51,7 @@ contextBridge.exposeInMainWorld('api', {
   onOpenUrl: on('open-url'),
   onWindowState: on('window-state'),
   onDownload: on('download-update'),
+  onDownloadStarted: on('download-started'),
   onSettings: on('settings-changed'),
   onStoreChanged: on('store-changed'),
   onPermission: on('permission-request'),
