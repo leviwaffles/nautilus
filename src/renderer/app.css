@@ -106,7 +106,8 @@ body.dragging #strip, body.tab-drag #strip { -webkit-app-region: no-drag; }
   display: flex; align-items: center; justify-content: center; -webkit-app-region: no-drag;
   transition: border-color var(--t2) var(--ease), background-color var(--t2) var(--ease), color var(--t2) var(--ease);
 }
-.strip-btn:hover { border-color: var(--paper); }
+.strip-btn svg { transition: stroke-width var(--t2) var(--ease); }
+.strip-btn:hover svg { stroke-width: 1.8; }
 #strip .grow { flex: 1; min-width: var(--s34); }
 .winctl { width: 55px; }
 .winctl.close:hover { background: var(--paper); color: var(--ink); }
@@ -122,7 +123,9 @@ body.dragging #strip, body.tab-drag #strip { -webkit-app-region: no-drag; }
   display: flex; align-items: center; justify-content: center;
   transition: border-color var(--t2) var(--ease), background-color var(--t2) var(--ease), color var(--t2) var(--ease), opacity var(--t2) var(--ease);
 }
-.tb:hover, .tb.on { border-color: var(--ink); }
+/* No box around toolbar buttons: the glyph thickens on hover and while on. */
+#toolbar > .tb svg, #addr-tools .tb svg { transition: stroke-width var(--t2) var(--ease); }
+#toolbar > .tb:hover:not(:disabled) svg, #addr-tools .tb:hover svg, #addr-tools .tb.on svg { stroke-width: 1.8; }
 /* Panel icons: no box. The glyph itself fills in on hover and while its panel is open. */
 #tools .tb, #tools .tb:hover, #tools .tb.on { border-color: transparent; background: transparent; position: relative; }
 #tools .tb svg { transition: opacity var(--t2) var(--ease); }
