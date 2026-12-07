@@ -37,6 +37,8 @@
   --s89: 89px;
 
   --radius: 8px;
+  /* The one shadow: under the six toolbar panels only. */
+  --panel-shadow: 0 8px 21px rgba(39, 39, 39, 0.08), 0 2px 5px rgba(39, 39, 39, 0.05);
   --bar: 34px;          /* tab strip and toolbar height */
   --panel-w: 377px;
   --phi: 1.618;

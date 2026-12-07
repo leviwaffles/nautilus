@@ -88,6 +88,8 @@ body.dragging #strip, body.tab-drag #strip { -webkit-app-region: no-drag; }
   transition: border-color var(--t2) var(--ease), background-color var(--t2) var(--ease), color var(--t2) var(--ease), opacity var(--t2) var(--ease);
 }
 .tb:hover, .tb.on { border-color: var(--ink); }
+/* A panel's icon fills in while its panel is open. */
+#tools .tb.on { background: var(--ink); color: var(--paper); }
 .tb:disabled svg { stroke-dasharray: 1.5 1.5; }
 .tb:disabled:hover { border-color: transparent; }
 .tb.small { width: 21px; height: 21px; }
@@ -157,7 +159,7 @@ webview.active { visibility: visible; opacity: 1; }
 .panel {
   position: absolute; top: var(--s8); width: var(--panel-w); max-height: min(466px, calc(100% - 21px));
   background: var(--paper); border: 1px solid var(--ink); border-radius: var(--radius);
-  display: flex; flex-direction: column; overflow: hidden; z-index: 21;
+  display: flex; flex-direction: column; overflow: hidden; z-index: 21; box-shadow: var(--panel-shadow);
   transform-origin: top right; animation: panelIn var(--t3) var(--ease);
 }
 .panel.out { animation: panelOut var(--t2) var(--ease) forwards; }
