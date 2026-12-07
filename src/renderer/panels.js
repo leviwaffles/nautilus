@@ -204,7 +204,7 @@
     const body = items.length ? items.map((n) => n.children
       ? row({ a: n.title, b: 'Folder · ' + countPages(n) + (countPages(n) === 1 ? ' page' : ' pages'), c: chev(), onClick: () => push({ view: 'bookmarks', folder: n.id, title: n.title }), del: () => { removeNode(n.id); saveBookmarks(); }, extra: renameBtn(n) })
       : bookmarkRow(n))
-      : h('div.empty', { text: bmQuery ? 'No bookmarks match.' : sub.folder ? 'This folder is empty.' : 'Press Ctrl + D on any page to bookmark it.' });
+      : U.goldenEmpty(bmQuery ? 'No bookmarks match.' : sub.folder ? 'This folder is empty.' : 'Press Ctrl + D on any page to bookmark it.');
     return { title: sub.folder ? folder.title : 'Bookmarks', action, search: s && s.wrap, body };
   };
   function countPages(n) { return (n.children || []).reduce((a, c) => a + (c.children ? countPages(c) : 1), 0); }
@@ -247,7 +247,7 @@
       a: x.name, b: x.description || ('Version ' + x.version),
       c: sw(x.enabled, async (v) => { await api.invoke('ext-toggle', x.id, v); App.loadExtensions(); }, x.name),
       del: async () => { await api.invoke('ext-remove', x.id); App.loadExtensions(); }
-    })) : h('div.empty', { text: 'No extensions yet. Install one from the Chrome Web Store, or load an unpacked folder.' });
+    })) : U.goldenEmpty('No extensions yet. Install one from the Chrome Web Store, or load an unpacked folder.');
     return { title: 'Extensions', action, body };
   };
   App.loadExtensions = async () => { try { App.extensions = await api.invoke('ext-list'); } catch (e) { App.extensions = []; } App.refreshPanel('extensions'); };
@@ -286,7 +286,7 @@
   }
   function renderHistory(body) {
     body.replaceChildren();
-    if (!histCache.length) { body.append(h('div.empty', { text: App.isPrivate ? 'Private windows keep no history.' : histQuery ? 'Nothing matches.' : 'Pages you visit show up here.' })); return; }
+    if (!histCache.length) { body.append(U.goldenEmpty(App.isPrivate ? 'Private windows keep no history.' : histQuery ? 'Nothing matches.' : 'Pages you visit show up here.')); return; }
     let day = '';
     histCache.forEach((x) => {
       const d = U.day(x.at);
@@ -368,7 +368,7 @@
         ]); });
       }
       return r;
-    }) : h('div.empty', { text: 'Files you download show up here.' });
+    }) : U.goldenEmpty('Files you download show up here.');
     return { title: 'Downloads', action, body };
   };
 
@@ -424,7 +424,7 @@
     api.storeRead('permissions', {}).then((perms) => {
       const hosts = Object.keys(perms).sort();
       const names = { media: 'Camera and microphone', geolocation: 'Location', notifications: 'Notifications', 'popups': 'Pop-ups', midi: 'MIDI', 'clipboard-read': 'Clipboard', 'display-capture': 'Screen sharing', 'idle-detection': 'Idle detection', openExternal: 'Open apps', hid: 'HID devices', serial: 'Serial ports', usb: 'USB devices' };
-      if (!hosts.length) { body.replaceChildren(h('div.empty', { text: 'When a site asks for your camera, location or pop-ups, your answer is kept here.' })); return; }
+      if (!hosts.length) { body.replaceChildren(U.goldenEmpty('When a site asks for your camera, location or pop-ups, your answer is kept here.')); return; }
       body.replaceChildren(...hosts.flatMap((host) => [h('div.group-label', { text: host }), ...Object.entries(perms[host]).map(([p, v]) => row({
         a: names[p] || p, c: link(v === 'allow' ? 'Allowed' : 'Blocked', () => { perms[host][p] = v === 'allow' ? 'block' : 'allow'; api.storeWrite('permissions', perms); App.refreshPanel('settings'); }),
         del: () => { delete perms[host][p]; if (!Object.keys(perms[host]).length) delete perms[host]; api.storeWrite('permissions', perms); App.refreshPanel('settings'); }

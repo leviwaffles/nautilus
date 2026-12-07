@@ -298,6 +298,41 @@
     } });
     return true;
   };
+  // ---------- page-load line: a hairline under the toolbar that fills in Fibonacci jumps ----------
+  // 1, 2, 3, 5, 8, 13, 21, 34, 55, 89 % while the page loads, then 100 % and gone.
+  const STEPS = [1, 2, 3, 5, 8, 13, 21, 34, 55, 89];
+  const line = $('loadline'), fill = line.firstElementChild;
+  let lineTimer = null, shownFor = null;
+  const setLine = (pct, instant) => {
+    fill.style.transition = instant ? 'none' : '';
+    fill.style.width = pct + '%';
+    if (instant) void fill.offsetWidth;
+  };
+  App.loadLineUpdate = () => {
+    const t = App.active();
+    const loading = !!(t && t.url && t.loading);
+    if (loading) {
+      if (t.loadStep == null) t.loadStep = 0;
+      if (shownFor !== t.id || !line.classList.contains('show')) { setLine(STEPS[t.loadStep], true); line.classList.add('show'); }
+      else setLine(STEPS[t.loadStep]);
+      shownFor = t.id;
+      if (!lineTimer) lineTimer = setInterval(() => {
+        const a = App.active();
+        App.tabs.forEach((x) => { if (x.loading && x.loadStep != null && x.loadStep < STEPS.length - 1) x.loadStep++; });
+        if (a && a.loading) setLine(STEPS[a.loadStep]);
+        if (!App.tabs.some((x) => x.loading)) { clearInterval(lineTimer); lineTimer = null; }
+      }, 144);
+    } else {
+      if (t && !t.loading) t.loadStep = null;
+      if (line.classList.contains('show')) {
+        if (shownFor === (t && t.id)) { setLine(100); setTimeout(() => { if (!(App.active() && App.active().loading)) line.classList.remove('show'); }, 233); }
+        else line.classList.remove('show');
+      }
+    }
+  };
+  // Tabs that finish in the background start from the first step next time.
+  App.inits.push(() => setInterval(() => App.tabs.forEach((x) => { if (!x.loading) x.loadStep = null; }), 2584));
+
   // ---------- updates: a downloaded version is announced once, and Settings > About installs it ----------
   App.inits.push(() => {
     let told = '';

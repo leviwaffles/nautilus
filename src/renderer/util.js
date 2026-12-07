@@ -248,6 +248,20 @@ window.App = window.App || { inits: [], commands: {} };
     return wrap;
   };
 
+  // Empty panels: a faint Fibonacci tiling (squares 21, 13, 8, 5, 3, 2, 1, 1) with the spiral through it.
+  const TILES = [[0, 0, 21], [21, 0, 13], [26, 13, 8], [21, 16, 5], [21, 13, 3], [24, 13, 2], [24, 15, 1], [25, 15, 1]];
+  U.goldenEmpty = (text) => {
+    const box = document.createElement('div');
+    box.className = 'empty golden';
+    box.innerHTML = '<svg viewBox="-0.5 -0.5 35 22" aria-hidden="true">' +
+      TILES.map(([x, y, s]) => `<rect x="${x}" y="${y}" width="${s}" height="${s}"/>`).join('') +
+      '<path d="' + SPIRAL + '"/></svg>';
+    const p = document.createElement('p');
+    p.textContent = text;
+    box.append(p);
+    return box;
+  };
+
   // Download progress: the same spiral, filling from its eye outward like a growing shell.
   // The part still to come is a dotted guide; p is 0..1, or null when the size is unknown
   // (then it traces like the loading mark).

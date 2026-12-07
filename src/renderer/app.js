@@ -338,6 +338,7 @@
   // ---------- toolbar ----------
   function updateToolbar() {
     const t = active();
+    App.loadLineUpdate && App.loadLineUpdate();
     if (!t) return;
     const addr = $('addr');
     if (document.activeElement !== addr) {
@@ -456,7 +457,18 @@
   $('newtab').addEventListener('mousedown', (e) => { if (e.target === $('newtab')) { e.preventDefault(); ntq.focus(); } });
 
   // ---------- strip buttons ----------
-  $('new-tab').addEventListener('click', () => createTab());
+  // The + button draws a quick golden spiral as the new tab opens.
+  function plusSpiral() {
+    const b = $('new-tab');
+    if (!b || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    b.querySelector('.plus-spiral')?.remove();
+    const s = U.spiral();
+    s.className = 'plus-spiral';
+    b.append(s);
+    setTimeout(() => s.remove(), 610);
+  }
+  App.plusSpiral = plusSpiral;
+  $('new-tab').addEventListener('click', () => { plusSpiral(); createTab(); });
   $('new-tab').addEventListener('auxclick', (e) => { if (e.button === 1) createTab(); });
   $('strip').addEventListener('dblclick', (e) => {
     if (e.target === $('strip') || e.target.classList.contains('grow') || e.target === $('tabs')) api.win('max');
@@ -475,7 +487,7 @@
     const t = active();
     const wv = t && t.wv;
     switch (cmd) {
-      case 'new-tab': return createTab();
+      case 'new-tab': plusSpiral(); return createTab();
       case 'close-tab': return t && closeTab(t.id);
       case 'reopen-tab': return reopenClosed();
       case 'new-window': return api.newWindow({});

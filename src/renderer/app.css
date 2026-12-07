@@ -72,6 +72,19 @@ body.dragging #strip, body.tab-drag #strip { -webkit-app-region: no-drag; }
 .ico .spiral svg { width: 13px; height: 13px; display: block; overflow: visible; }
 .ico .spiral path { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 1 1; animation: spiralTrace 1597ms var(--ease) infinite alternate; }
 @keyframes spiralTrace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+/* Page-load line: 2px of ink along the top of the page, stepping through 1, 2, 3, 5, 8… % */
+#loadline { position: absolute; left: 0; right: 0; top: 0; height: 2px; z-index: 6; pointer-events: none; opacity: 0; transition: opacity var(--t3) var(--ease); }
+#loadline.show { opacity: 1; transition-duration: 0ms; }
+#loadline span { display: block; height: 100%; width: 0; background: var(--ink); transition: width var(--t2) var(--ease); }
+/* New tab: the + briefly becomes a spiral that draws itself in, then the + returns. */
+#new-tab { position: relative; }
+#new-tab > svg { transition: opacity var(--t1) var(--ease); }
+#new-tab:has(.plus-spiral) > svg { opacity: 0; }
+.plus-spiral { position: absolute; left: 50%; top: 50%; width: 21px; height: 21px; margin: -10.5px 0 0 -10.5px; pointer-events: none; animation: plusSpiralOut 610ms var(--ease) forwards; }
+.plus-spiral svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.plus-spiral path { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: plusSpiralDraw 377ms var(--ease) forwards; }
+@keyframes plusSpiralDraw { to { stroke-dashoffset: 0; } }
+@keyframes plusSpiralOut { 0%, 62% { opacity: 1; transform: none; } 100% { opacity: 0; transform: rotate(-34deg) scale(.618); } }
 /* Download progress: the spiral fills from its eye outward; the rest is a dotted guide. */
 .spiral-progress { display: inline-block; flex-shrink: 0; }
 .spiral-progress svg { width: 100%; height: 100%; display: block; overflow: visible; }
@@ -224,6 +237,11 @@ webview.active { visibility: visible; opacity: 1; }
 .row .del:hover { border-color: var(--ink); }
 .group-label { font-weight: 600; padding: var(--s13) 0 var(--s3); border-bottom: 1px solid var(--ink); }
 .empty { padding: var(--s21) 0; }
+.empty.golden { display: flex; flex-direction: column; align-items: center; gap: var(--s13); padding: var(--s34) 0 var(--s21); text-align: center; }
+.empty.golden p { margin: 0; max-width: 233px; }
+.empty.golden svg { width: 144px; height: 89px; overflow: visible; }
+.empty.golden rect, .empty.golden path { fill: none; stroke: var(--ink); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.empty.golden rect { stroke-dasharray: 1 3; }
 .bar { width: 89px; height: 5px; border: 1px solid var(--ink); border-radius: var(--radius); display: block; overflow: hidden; flex-shrink: 0; }
 .bar > span { display: block; height: 100%; background: var(--ink); transition: width var(--t2) var(--ease); }
 .switch {
