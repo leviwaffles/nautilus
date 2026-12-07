@@ -92,9 +92,32 @@
     nodes.push(b);
     panelEl.classList.toggle('wide', !!view.wide);
     panelEl.replaceChildren(...nodes);
+    fitHeight(keepScroll);
     if (scroll) b.scrollTop = scroll;
     if (view.focus) view.focus.focus();
   }
+  // Panels are golden heights: the smallest of 233, 377 or 610 that holds the content.
+  // Past 610 the list scrolls. A change of step glides in 233ms.
+  const HEIGHTS = [233, 377, 610];
+  function fitHeight(animate) {
+    const el = panelEl;
+    if (!el) return;
+    if (el.classList.contains('wide')) { el.style.height = ''; return; }
+    const prev = el.offsetHeight;
+    el.style.transition = 'none';
+    el.style.height = 'auto';
+    el.style.maxHeight = 'none';
+    const need = el.scrollHeight;
+    el.style.maxHeight = '';
+    const step = HEIGHTS.find((x) => need <= x) || HEIGHTS[HEIGHTS.length - 1];
+    if (animate && prev && prev !== step && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      el.style.height = prev + 'px';
+      void el.offsetHeight;
+      el.style.transition = 'height var(--t3) var(--ease)';
+    }
+    el.style.height = step + 'px';
+  }
+  App.fitPanel = () => fitHeight(true);
   function backBtn() {
     const b = h('button.tb.small', { 'aria-label': 'Back', title: 'Back' }, chev(true));
     b.addEventListener('click', () => { stack.pop(); render(); });
@@ -107,8 +130,9 @@
     return s;
   }
   function link(text, act) { const b = h('button.link', { text }); b.addEventListener('click', act); return b; }
-  function row({ a, b, c, onClick, del, extra, title, cls = '' }) {
+  function row({ a, b, c, onClick, del, extra, title, cls = '', lead }) {
     const r = h('div.row' + (onClick ? '.click' : '') + cls, { title: title || null },
+      lead || null,
       h('span.txt', null, h('span.a', { text: a }), b ? h('span.b', { text: b }) : null),
       c != null ? (typeof c === 'string' ? h('span.c', { text: c }) : c) : null,
       extra || null);
@@ -254,12 +278,26 @@
       ]);
     });
     const body = list.length ? list.map((x) => row({
+      lead: extLogo(x),
       a: x.name, b: x.description || ('Version ' + x.version),
       c: sw(x.enabled, async (v) => { await api.invoke('ext-toggle', x.id, v); App.loadExtensions(); }, x.name),
       del: async () => { await api.invoke('ext-remove', x.id); App.loadExtensions(); }
     })) : U.goldenEmpty('No extensions yet. Install one from the Chrome Web Store, or load an unpacked folder.');
     return { title: 'Extensions', action, body };
   };
+  // Each logo opens the extension's popup (or its options page), drawn in the two colours.
+  function extLogo(x) {
+    const b = h('button.ext-logo', { 'aria-label': 'Open ' + x.name, title: x.enabled ? 'Open ' + x.name : x.name + ' is off', disabled: x.enabled ? null : true },
+      x.icon ? h('img', { src: x.icon, alt: '' }) : h('span.ext-letter', { text: (x.name || '?').trim().charAt(0).toUpperCase() }));
+    b.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const r = b.getBoundingClientRect();
+      const res = await api.invoke('ext-open', x.id, { x: r.right, y: r.bottom + 5 }).catch(() => ({ error: 'That extension could not open.' }));
+      if (res && res.url) { App.go(res.url, { newTab: true }); App.closePanel && App.closePanel(); }
+      else if (res && res.error) U.toast(res.error);
+    });
+    return b;
+  }
   App.loadExtensions = async () => { try { App.extensions = await api.invoke('ext-list'); } catch (e) { App.extensions = []; } App.refreshPanel('extensions'); };
 
   // ---------------- shortcuts ----------------
@@ -291,7 +329,7 @@
     histCache._loaded = true;
     if (open === 'history' && !stack.length) {
       const body = panelEl.querySelector('.panel-body > div');
-      if (body) renderHistory(body);
+      if (body) { renderHistory(body); fitHeight(true); }
     }
   }
   function renderHistory(body) {

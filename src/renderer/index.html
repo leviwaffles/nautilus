@@ -25,6 +25,14 @@
     <feFlood flood-color="#272727"/>
     <feComposite in2="shape" operator="in"/>
   </filter>
+  <!-- Extension logos are often bright colours, so a lighter shade already counts as ink. -->
+  <filter id="duo-logo" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1">
+    <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -0.2126 -0.7152 -0.0722 0 1" result="dark"/>
+    <feComponentTransfer in="dark" result="mask"><feFuncA type="table" tableValues="0 0 0 0.33 0.67 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1"/></feComponentTransfer>
+    <feComposite in="mask" in2="SourceGraphic" operator="in" result="shape"/>
+    <feFlood flood-color="#272727"/>
+    <feComposite in2="shape" operator="in"/>
+  </filter>
 </svg>
 
 <div id="app">

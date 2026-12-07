@@ -178,7 +178,7 @@ body.dragging #strip, body.tab-drag #strip { -webkit-app-region: no-drag; }
   opacity: 0;
 }
 /* The fade only runs while the caret is shown; a hidden caret must stay invisible. */
-.caret.show { opacity: 1; animation: caretA var(--t-fade) ease-in-out var(--t-fade-delay) infinite alternate; }
+.caret.show { opacity: 1; animation: caretA var(--t-fade) ease-in-out var(--t-fade-delay) 14 alternate; }
 .caret.show.b { animation-name: caretB; }
 @keyframes caretA { 0%, 38% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes caretB { 0%, 38% { opacity: 1; } 100% { opacity: 0; } }
@@ -220,14 +220,14 @@ webview.active { visibility: visible; opacity: 1; }
 #scrim { position: absolute; inset: 0; z-index: 20; display: none; }
 #scrim.show { display: block; }
 .panel {
-  position: absolute; top: var(--s8); width: var(--panel-w); max-height: min(466px, calc(100% - 21px));
+  position: absolute; top: var(--s8); width: var(--panel-w); max-height: calc(100% - 21px);
   background: var(--paper); border: 1px solid var(--ink); border-radius: var(--radius);
   display: flex; flex-direction: column; overflow: hidden; z-index: 21; box-shadow: var(--panel-shadow);
   transform-origin: top right; animation: panelIn var(--t3) var(--ease);
 }
 .panel.out { animation: panelOut var(--t2) var(--ease) forwards; }
 /* Settings: a golden rectangle, 610 x 377, split 233 | 377. */
-.panel.wide { width: 610px; height: 377px; max-height: calc(100% - 21px); }
+.panel.wide { width: 610px; height: 377px !important; max-height: calc(100% - 21px); }
 .panel.wide .panel-body { padding: 0; display: flex; }
 .set-split { display: flex; flex: 1; min-height: 0; border-top: 1px solid var(--ink); }
 .set-nav { flex: 0 0 233px; width: 233px; border-right: 1px solid var(--ink); padding: var(--s13); display: flex; flex-direction: column; gap: var(--s3); overflow: auto; }
@@ -249,6 +249,13 @@ webview.active { visibility: visible; opacity: 1; }
 }
 .row:last-child { border-bottom: 0; }
 .row .txt { flex: 1; min-width: 0; }
+/* Extension logos: buttons that open the extension, recoloured like site icons. */
+.ext-logo { width: 34px; height: 34px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border: 0; background: transparent; padding: 0; transition: transform var(--t2) var(--ease); }
+.ext-logo img { width: 21px; height: 21px; display: block; filter: url(#duo-logo); }
+.ext-logo .ext-letter { width: 21px; height: 21px; border-radius: var(--radius); background: var(--ink); color: var(--paper); font-weight: 600; font-size: 13px; line-height: 21px; text-align: center; }
+.ext-logo:hover:not(:disabled) { transform: scale(1.0902); }
+.ext-logo:active:not(:disabled) { transform: scale(.944); }
+.ext-logo:disabled { opacity: .382; }
 .row .a { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row .b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row .c { white-space: nowrap; }

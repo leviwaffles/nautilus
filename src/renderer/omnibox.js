@@ -68,6 +68,8 @@
       let hist = [];
       try { hist = await window.api.historyRead({ query: q, limit: 21 }); } catch (e) {}
       if (q !== this.typed.trim()) return;
+      // YouTube videos stay in history but are never suggested.
+      hist = hist.filter((x) => !/^https?:\/\/(([a-z0-9-]+\.)*youtube\.com\/(watch|shorts\/|live\/|embed\/)|(www\.)?youtu\.be\/)/i.test(x.url || ''));
       // Rank history: host starts with what was typed first, then visit count.
       const counts = new Map();
       hist.forEach((x) => counts.set(x.url, (counts.get(x.url) || 0) + 1));

@@ -70,6 +70,7 @@ function init(c) {
 
   // ---------- extensions ----------
   handle('ext-list', () => listExtensions());
+  handle('ext-open', (e, id, at) => openExtension(e, id, at));
   handle('ext-load', async (e) => {
     const win = BrowserWindow.fromWebContents(e.sender);
     const r = await dialog.showOpenDialog(win, { title: 'Choose an unpacked extension folder', properties: ['openDirectory'] });
@@ -189,6 +190,93 @@ function newer(a, b) {
 
 function mainSession() { return session.fromPartition('persist:main'); }
 
+// The extension's folder and manifest, whether it is loaded or switched off.
+function extInfo(id) {
+  const loaded = mainSession().extensions.getExtension(id);
+  if (loaded) return { dir: loaded.path, m: loaded.manifest || {} };
+  const rec = ctx.store.read('extensions', []).find((x) => x.id === id);
+  if (!rec) return null;
+  try { return { dir: rec.path, m: JSON.parse(fs.readFileSync(path.join(rec.path, 'manifest.json'), 'utf8')) }; } catch (e) { return { dir: rec.path, m: {} }; }
+}
+// Names like __MSG_extName__ come from the extension's _locales folder.
+function localMsg(info, str) {
+  if (!str || !/^__MSG_/.test(str)) return str;
+  if (!info) return '';
+  const key = str.replace(/^__MSG_|__$/g, '');
+  for (const loc of [String(app.getLocale() || 'en').replace('-', '_'), 'en_US', 'en', info.m.default_locale].filter(Boolean)) {
+    try {
+      const msgs = JSON.parse(fs.readFileSync(path.join(info.dir, '_locales', loc, 'messages.json'), 'utf8'));
+      const hit = Object.entries(msgs).find(([k]) => k.toLowerCase() === key.toLowerCase());
+      if (hit) return hit[1].message;
+    } catch (e) {}
+  }
+  return '';
+}
+// Its largest logo as a data URL, so the panel can draw it without a chrome-extension:// fetch.
+const iconCache = new Map();
+function extIcon(id) {
+  if (iconCache.has(id)) return iconCache.get(id);
+  let url = '';
+  const info = extInfo(id);
+  if (info) {
+    const act = info.m.action || info.m.browser_action || {};
+    const sets = [info.m.icons, typeof act.default_icon === 'string' ? { 16: act.default_icon } : act.default_icon].filter(Boolean);
+    let best = null, size = -1;
+    for (const s of sets) for (const [k, v] of Object.entries(s)) if (+k > size && typeof v === 'string') { size = +k; best = v; }
+    if (best) {
+      try {
+        const file = path.join(info.dir, best.replace(/^\//, ''));
+        const ext = path.extname(file).toLowerCase();
+        const type = ext === '.svg' ? 'image/svg+xml' : ext === '.jpg' || ext === '.jpeg' ? 'image/jpeg' : ext === '.webp' ? 'image/webp' : 'image/png';
+        url = 'data:' + type + ';base64,' + fs.readFileSync(file).toString('base64');
+      } catch (e) {}
+    }
+  }
+  iconCache.set(id, url);
+  return url;
+}
+
+// Clicking a logo opens the extension's popup next to it, like a toolbar icon in Chrome.
+// Without a popup, its options page opens in a tab instead.
+const popups = new Map();
+function openExtension(e, id, at) {
+  const info = extInfo(id);
+  if (!info) return { error: 'That extension is gone.' };
+  if (!mainSession().extensions.getExtension(id)) return { error: 'Turn the extension on first.' };
+  const act = info.m.action || info.m.browser_action || {};
+  const popup = act.default_popup;
+  if (!popup) {
+    const opt = (info.m.options_ui && info.m.options_ui.page) || info.m.options_page;
+    return opt ? { url: `chrome-extension://${id}/${opt.replace(/^\//, '')}` } : { error: 'This extension has no window of its own.' };
+  }
+  const parent = BrowserWindow.fromWebContents(e.sender);
+  if (popups.has(id)) { const old = popups.get(id); popups.delete(id); if (!old.isDestroyed()) old.close(); return { ok: true }; }
+  const b = parent.getContentBounds();
+  const w = new BrowserWindow({
+    parent, show: false, frame: false, resizable: false, skipTaskbar: true, minimizable: false, maximizable: false,
+    width: 377, height: 233, x: Math.round(b.x + (at && at.x || 0)), y: Math.round(b.y + (at && at.y || 0)),
+    backgroundColor: '#FCFBF4',
+    webPreferences: { session: mainSession(), sandbox: true, contextIsolation: true }
+  });
+  popups.set(id, w);
+  w.on('closed', () => { if (popups.get(id) === w) popups.delete(id); });
+  w.on('blur', () => { if (!w.isDestroyed() && !w.webContents.isDevToolsOpened()) w.close(); });
+  // Fit the window to the popup's own size, within Chrome's popup limits (800 by 600).
+  const fit = async () => {
+    try {
+      const s = await w.webContents.executeJavaScript('[Math.max(document.documentElement.scrollWidth, document.body ? document.body.scrollWidth : 0), Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0)]');
+      const cw = Math.min(800, Math.max(89, s[0])), ch = Math.min(600, Math.max(34, s[1]));
+      const x = Math.min(b.x + b.width - cw - 8, Math.round(b.x + (at && at.x || 0) - cw));
+      w.setBounds({ x: Math.max(b.x + 8, x), y: Math.round(b.y + (at && at.y || 0)), width: cw, height: ch });
+    } catch (err) {}
+  };
+  w.webContents.on('did-finish-load', async () => { await fit(); if (!w.isDestroyed()) { w.show(); setTimeout(fit, 233); } });
+  w.webContents.on('console-message', (ev) => { if (ev.level === 'error') require('./log')('ext popup', id, String(ev.message).split('\n')[0]); });
+  w.webContents.on('before-input-event', (_ev, input) => { if (input.type === 'keyDown' && input.key === 'Escape') w.close(); });
+  w.loadURL(`chrome-extension://${id}/${popup.replace(/^\//, '')}`);
+  return { ok: true };
+}
+
 function listExtensions() {
   const ses = mainSession();
   const saved = ctx.store.read('extensions', []);
@@ -200,7 +288,11 @@ function listExtensions() {
     if (/^__MSG_/.test(name)) name = path.basename(s.path);
     out.push({ id: s.id, name, version, description, enabled: false });
   });
-  return out.map((x) => ({ ...x, name: /^__MSG_/.test(x.name) ? x.id : x.name, description: /^__MSG_/.test(x.description) ? '' : x.description }));
+  return out.map((x) => {
+    const info = extInfo(x.id);
+    const name = localMsg(info, x.name) || (info && info.m.short_name) || x.id;
+    return { ...x, icon: extIcon(x.id), name, description: localMsg(info, x.description) || '' };
+  });
 }
 
 async function loadSavedExtensions() {
@@ -254,6 +346,19 @@ function markCount(id) {
 }
 // Count each blocked address once per page: some pages retry a blocked request in a loop.
 const blockSeen = new Map();             // webContents id -> addresses already counted
+// Some pages retry a blocked request at once, thousands of times a second (CNN asked for one
+// blocked file 2,700 times a second), which burns CPU in every process. After a few quick
+// repeats, the answer to that address is held back, longer each time, so the loop slows to a crawl.
+const retries = new Map();               // webContents id + address -> { n, at }
+function retryDelay(id, url) {
+  const key = id + ' ' + url, now = Date.now();
+  let r = retries.get(key);
+  if (!r || now - r.at > 10000) r = { n: 0, at: now };
+  r.n++; r.at = now;
+  retries.set(key, r);
+  if (retries.size > 2584) retries.clear();
+  return r.n <= 3 ? 0 : Math.min(13000, 89 * 2 ** Math.min(r.n - 4, 8));
+}
 function bump(id, url) {
   if (!id) return;
   let seen = blockSeen.get(id);
@@ -287,7 +392,12 @@ async function getBlocker() {
   b.onBeforeRequest = (details, cb) => {
     const id = details.webContentsId;
     if (details.resourceType !== 'mainFrame' && isAllowedHost(pageHost(id))) return cb({});
-    onReq(details, (r) => { if (r && (r.cancel || r.redirectURL)) bump(id, details.url); cb(r); });
+    onReq(details, (r) => {
+      if (!(r && (r.cancel || r.redirectURL))) return cb(r);
+      bump(id, details.url);
+      const wait = retryDelay(id, details.url);
+      if (wait) setTimeout(() => cb(r), wait); else cb(r);
+    });
   };
   b.onHeadersReceived = (details, cb) => {
     if (isAllowedHost(hostOf(details.url)) || isAllowedHost(pageHost(details.webContentsId))) return cb({});
