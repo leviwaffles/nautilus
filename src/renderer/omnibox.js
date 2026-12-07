@@ -28,7 +28,7 @@
     }
 
     async loadRemote(q) {
-      if (!this.o.suggestOn() || q !== this.typed.trim() || U.toUrl(q)) return;
+      if (!this.o.suggestOn() || q !== this.typed.trim() || U.toUrl(q) || U.calc(q) != null || U.convert(q)) { this.remote = []; return; }
       try {
         const list = await window.api.invoke('suggest', q);
         if (q !== this.typed.trim()) return;

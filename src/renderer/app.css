@@ -262,12 +262,15 @@ webview.active { visibility: visible; opacity: 1; }
 #reader h1 { margin: 0 0 var(--s34); font-size: var(--fs-3); line-height: 1.236; font-weight: 600; }
 #reader h2, #reader h3 { font-size: var(--fs-2); line-height: var(--lh-2); font-weight: 600; margin: var(--s34) 0 var(--s13); }
 #reader p { margin: 0 0 var(--s21); }
-#reader a { color: var(--ink); }
+#reader a { color: var(--ink); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 #reader img, #reader video, #reader figure { max-width: 100%; height: auto; filter: grayscale(1); border-radius: var(--radius); }
 #reader figcaption { font-size: var(--fs-1); line-height: var(--lh-1); }
 #reader pre, #reader code { font-size: var(--fs-1); line-height: var(--lh-1); white-space: pre-wrap; }
 #reader blockquote { margin: 0 0 var(--s21); padding-left: var(--s21); border-left: 1px solid var(--ink); }
 #reader hr { border: 0; border-top: 1px solid var(--ink); }
+#reader table { border-collapse: collapse; font-size: var(--fs-1); line-height: var(--lh-1); margin: 0 0 var(--s21); width: 100%; display: block; overflow-x: auto; }
+#reader td, #reader th { border-bottom: 1px solid var(--ink); padding: var(--s3) var(--s8); text-align: left; vertical-align: top; }
+#reader ul, #reader ol { margin: 0 0 var(--s21); padding-left: var(--s21); }
 
 /* drop hint when a link is dragged over the strip */
 #drop-hint { position: absolute; top: var(--s3); bottom: var(--s3); width: 2px; background: var(--paper); border-radius: 1px; display: none; pointer-events: none; }

@@ -121,7 +121,7 @@
     if (!t || !t.wv || !t.ready || !t.url) return;
     if (t.reader) { t.reader = false; App.showReader(t); App.updateToolbar(); return; }
     if (!readabilitySrc) readabilitySrc = await api.invoke('readability');
-    const code = `(() => { ${readabilitySrc}\n try { const a = new Readability(document.cloneNode(true)).parse(); return a && { title: a.title, content: a.content, byline: a.byline, siteName: a.siteName, length: a.length }; } catch (e) { return null; } })()`;
+    const code = `(() => { ${readabilitySrc}\n try { const d = document.cloneNode(true); d.querySelectorAll('.infobox, .navbox, .vertical-navbox, .sidebar, .metadata, .mw-editsection, .ambox, .hatnote, .mw-references-wrap, .reflist, .navigation-not-searchable, .noprint, sup.reference, [role=navigation], aside, nav, .ad, .ads, .advert').forEach((e) => e.remove()); const a = new Readability(d).parse(); return a && { title: a.title, content: a.content, byline: a.byline, siteName: a.siteName, length: a.length }; } catch (e) { return null; } })()`;
     let art = null;
     try { art = await t.wv.executeJavaScript(code); } catch (e) {}
     if (!art || !art.content || art.length < 233) { U.toast('No article found on this page'); return; }
