@@ -46,6 +46,7 @@ contextBridge.exposeInMainWorld('api', {
   invoke: (channel, ...args) => ipcRenderer.invoke('feature:' + channel, ...args),
   send: (channel, ...args) => ipcRenderer.send('feature:' + channel, ...args),
   filePath: (file) => webUtils.getPathForFile(file),
+  log: (...parts) => ipcRenderer.send('ui-log', ...parts.map(String)),
 
   onCommand: on('command'),
   onOpenUrl: on('open-url'),

@@ -5,6 +5,7 @@ const path = require('path');
 const fs = require('fs');
 const store = require('./store');
 const { APP_NAME } = require('./brand');
+const log = require('./log');
 
 const PAPER = '#FCFBF4';
 
@@ -85,6 +86,7 @@ function createWindow({ tabs = null, active = 0, isPrivate = false, bounds = nul
   win.on('close', () => { saveSession(); });
   win.on('closed', () => { windows.delete(id); if (windows.size) saveSession(); });
   win.webContents.on('before-input-event', (e, input) => handleShortcut(e, input, win));
+  watchWindow(win);
   // Development aid: MB_SHOT=file.png captures the window (after running MB_SHOT_JS in the UI, if set).
   if (process.env.MB_SHOT && windows.size === 1) {
     win.webContents.once('did-finish-load', () => setTimeout(async () => {
@@ -99,6 +101,35 @@ function createWindow({ tabs = null, active = 0, isPrivate = false, bounds = nul
   }
   return win;
 }
+
+// ---------- watchdog: log hangs and crashes, and bring a stuck window back ----------
+// If the browser UI stops answering for 13 seconds it is reloaded; the session is
+// saved continuously, so its tabs come back. A crashed UI is reloaded at once.
+function watchWindow(win) {
+  const wc = win.webContents;
+  let timer = null;
+  const recover = (why) => {
+    if (win.isDestroyed()) return;
+    log('recover', why);
+    try { wc.forcefullyCrashRenderer(); } catch (e) {}
+    setTimeout(() => { if (!win.isDestroyed()) wc.reload(); }, 233);
+  };
+  wc.on('unresponsive', () => {
+    log('ui unresponsive');
+    clearTimeout(timer);
+    timer = setTimeout(() => recover('ui unresponsive for 13s'), 13000);
+  });
+  wc.on('responsive', () => { log('ui responsive again'); clearTimeout(timer); timer = null; });
+  wc.on('render-process-gone', (_e, d) => {
+    log('ui renderer gone', d);
+    clearTimeout(timer);
+    if (d.reason !== 'clean-exit' && !win.isDestroyed()) setTimeout(() => { if (!win.isDestroyed()) wc.reload(); }, 233);
+  });
+  wc.on('preload-error', (_e, p, err) => log('preload error', p, String(err && err.stack || err)));
+  wc.on('console-message', (e) => { if (e.level === 'error') log('ui console', e.message, String(e.sourceId).split('?')[0] + ':' + e.lineNumber); });
+}
+app.on('child-process-gone', (_e, d) => log('child process gone', d));
+ipcMain.on('ui-log', (_e, ...parts) => log('ui', ...parts));
 
 // ---------- shortcuts (work whether the page or the browser UI has focus) ----------
 function shortcutFor(input) {
@@ -172,6 +203,9 @@ app.on('web-contents-created', (_e, contents) => {
   contents.on('did-attach-webview', (_ev, guest) => {
     const host = contents;
     const win = BrowserWindow.fromWebContents(host);
+    guest.on('unresponsive', () => log('page unresponsive', guest.getURL()));
+    guest.on('responsive', () => log('page responsive again', guest.getURL()));
+    guest.on('render-process-gone', (_e, d) => log('page renderer gone', guest.getURL(), d));
     guest.setWindowOpenHandler(({ url, disposition, features }) => {
       host.send('open-url', { url, disposition, features, from: guest.id });
       return { action: 'deny' };

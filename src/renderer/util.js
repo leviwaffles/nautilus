@@ -239,6 +239,10 @@ window.App = window.App || { inits: [], commands: {} };
     toastTimer = setTimeout(() => el.classList.remove('show'), 2584);
   };
 
+  // Uncaught errors in the browser UI go to the log file.
+  window.addEventListener('error', (e) => { try { api.log('error', e.message, (e.filename || '').split('?')[0] + ':' + e.lineno, e.error && e.error.stack || ''); } catch (x) {} });
+  window.addEventListener('unhandledrejection', (e) => { try { api.log('rejection', e.reason && (e.reason.stack || e.reason.message) || e.reason); } catch (x) {} });
+
   // ---------- menus (tab menu, page menu, address menu) ----------
   U.menu = function (x, y, items) {
     U.closeMenu();
@@ -275,7 +279,20 @@ window.App = window.App || { inits: [], commands: {} };
     document.getElementById('menu-scrim').classList.remove('show');
   };
 
-  U.debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+  // A click anywhere outside an open menu closes it. Without this the full-window
+  // scrim swallowed every click and the browser looked frozen.
+  (function () {
+    const scrim = document.getElementById('menu-scrim');
+    if (!scrim) return;
+    const off = (e) => { e.preventDefault(); U.closeMenu(); };
+    scrim.addEventListener('mousedown', off);
+    scrim.addEventListener('contextmenu', off);
+    scrim.addEventListener('wheel', () => U.closeMenu(), { passive: true });
+    window.addEventListener('blur', () => U.closeMenu());
+    window.addEventListener('resize', () => U.closeMenu());
+  })();
+
+  U.debounce =(fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
   U.esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   window.U = U;

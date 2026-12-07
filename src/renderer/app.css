@@ -32,7 +32,7 @@ kbd { font: inherit; border: 1px solid var(--ink); border-radius: var(--radius);
 body.dragging #strip, body.tab-drag #strip { -webkit-app-region: no-drag; }
 #tabs { display: flex; gap: var(--s5); min-width: 0; flex: 0 1 auto; position: relative; overflow: hidden; -webkit-app-region: no-drag; }
 .tab {
-  position: relative; flex: 1 1 377px; max-width: 377px; min-width: 34px;
+  position: relative; flex: 0 1 auto; width: 233px; max-width: 233px; min-width: 34px;
   margin: var(--s3) 0; border-radius: var(--radius); border: 1px solid transparent;
   display: flex; align-items: center; color: var(--paper); background: transparent;
   transition: background-color var(--t2) var(--ease), color var(--t2) var(--ease), border-color var(--t2) var(--ease), transform var(--t3) var(--ease), max-width var(--t3) var(--ease), flex-basis var(--t3) var(--ease), opacity var(--t2) var(--ease);
@@ -40,7 +40,7 @@ body.dragging #strip, body.tab-drag #strip { -webkit-app-region: no-drag; }
 }
 .tab:hover { border-color: var(--paper); }
 .tab.active { background: var(--paper); color: var(--ink); border-color: var(--paper); }
-.tab.pinned { flex: 0 0 34px; max-width: 34px; }
+.tab.pinned { flex: 0 0 34px; width: 34px; max-width: 34px; }
 .tab.closing { max-width: 0; min-width: 0; flex-basis: 0; opacity: 0; margin-left: calc(var(--s5) * -1); border-color: transparent; }
 .tab.dragging { transition: background-color var(--t2) var(--ease), color var(--t2) var(--ease); z-index: 2; }
 .tab.drop-target { border-color: var(--paper); }
@@ -56,10 +56,9 @@ body.dragging #strip, body.tab-drag #strip { -webkit-app-region: no-drag; }
 .tab.audible:not(.is-muted) .audio { display: block; }
 .tab .audio { display: none; }
 .tab.narrow .x { display: none; }
-.tab.narrow.active .x { display: flex; }
-.tab.narrow.active { flex: 0 0 89px; }
+.tab.narrow.active .x { display: none; }
 .tab.narrow .hit { padding-left: var(--s8); justify-content: center; }
-.tab.narrow.active .hit { justify-content: flex-start; }
+.tab.narrow.active .hit { justify-content: center; }
 .tab.narrow:not(.active) .title { display: none; }
 
 /* site icons: drawn in the two colours only. Dark pixels take the text colour, light ones the tab's background. */

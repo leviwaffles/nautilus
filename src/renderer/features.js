@@ -415,7 +415,7 @@
     const box = $('tabs');
     const startX = e.clientX, startY = e.clientY;
     const grab = e.clientX - el.getBoundingClientRect().left;
-    let dragging = false;
+    let dragging = false, moving = false;
     const target = e.currentTarget;
     target.setPointerCapture(e.pointerId);
     const move = (ev) => {
@@ -443,7 +443,11 @@
         const before = new Map(App.tabs.map((o) => [o, o.el.getBoundingClientRect().left]));
         App.tabs.splice(cur, 1);
         App.tabs.splice(to, 0, t);
+        // Moving the dragged tab in the DOM drops pointer capture; take it back.
+        moving = true;
         App.tabs.forEach((o) => box.append(o.el));
+        try { target.setPointerCapture(ev.pointerId); } catch (e) {}
+        moving = false;
         App.tabs.forEach((o) => {
           if (o === t) return;
           const dx = before.get(o) - o.el.getBoundingClientRect().left;
@@ -460,9 +464,11 @@
       el.style.transform = `translate(${tx}px, ${Math.abs(ev.clientY - startY) > 21 ? ty : 0}px)`;
     };
     const up = async (ev) => {
+      if (ev.type === 'lostpointercapture' && (moving || target.hasPointerCapture(ev.pointerId))) return;
       target.removeEventListener('pointermove', move);
       target.removeEventListener('pointerup', up);
       target.removeEventListener('pointercancel', up);
+      target.removeEventListener('lostpointercapture', up);
       document.body.classList.remove('tab-drag');
       if (!dragging) return;
       el.classList.remove('dragging');
@@ -477,6 +483,7 @@
     target.addEventListener('pointermove', move);
     target.addEventListener('pointerup', up);
     target.addEventListener('pointercancel', up);
+    target.addEventListener('lostpointercapture', up);
   };
 
   // ---------- pages that fail to load ----------
