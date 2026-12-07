@@ -88,7 +88,7 @@ body.dragging #strip, body.tab-drag #strip { -webkit-app-region: no-drag; }
   transition: border-color var(--t2) var(--ease), background-color var(--t2) var(--ease), color var(--t2) var(--ease), opacity var(--t2) var(--ease);
 }
 .tb:hover, .tb.on { border-color: var(--ink); }
-.tb:disabled { opacity: .382; }
+.tb:disabled svg { stroke-dasharray: 1.5 1.5; }
 .tb:disabled:hover { border-color: transparent; }
 .tb.small { width: 21px; height: 21px; }
 .tb .badge { position: absolute; }
@@ -180,7 +180,9 @@ webview.active { visibility: visible; opacity: 1; }
 .row .c { white-space: nowrap; }
 .row.click { cursor: default; }
 .row.click .a { border-bottom: 1px solid transparent; display: inline-block; max-width: 100%; vertical-align: top; transition: border-color var(--t2) var(--ease); }
-.row.click:hover .a { border-bottom-color: var(--ink); }
+.row.click:hover .a, .row.click:focus-visible .a { border-bottom-color: var(--ink); }
+.row:focus-visible { outline: none; }
+.menu .mi:focus-visible { outline: none; border-color: var(--ink); }
 .row .del { opacity: 0; transition: opacity var(--t2) var(--ease); width: 21px; height: 21px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius); border: 1px solid transparent; flex-shrink: 0; }
 .row:hover .del, .row .del:focus-visible { opacity: 1; }
 .row .del:hover { border-color: var(--ink); }
@@ -211,7 +213,7 @@ webview.active { visibility: visible; opacity: 1; }
   justify-content: space-between; gap: var(--s13); padding: 0 var(--s8); text-align: left; transition: border-color var(--t2) var(--ease);
 }
 .menu .mi:hover, .menu .mi.sel { border-color: var(--ink); }
-.menu .mi:disabled { opacity: .382; }
+.menu .mi:disabled { font-style: italic; }
 .menu .mi:disabled:hover { border-color: transparent; }
 .menu .mi span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .menu .mi.bold span:first-child { font-weight: 600; }

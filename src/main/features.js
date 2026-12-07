@@ -169,6 +169,8 @@ function init(c) {
   });
 
   loadSavedExtensions();
+  // Installed copies list themselves under Windows' default browser choices.
+  if (app.isPackaged) registerAsBrowser().catch(() => {});
 }
 
 function newer(a, b) {
