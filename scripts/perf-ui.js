@@ -79,6 +79,7 @@
   // A real page: load time and scrolling inside it.
   const page = App.createTab({ url: 'https://en.wikipedia.org/wiki/Nautilus', activate: true });
   t = performance.now();
+  await paint();
   const tab = App.tabs.find((x) => x.url && /Nautilus$/.test(x.url) && x.wv) || App.active();
   await new Promise((r) => { const w = tab.wv; const done = () => r(); w.addEventListener('did-stop-loading', done, { once: true }); setTimeout(done, 15000); });
   R.pageLoadMs = Math.round(performance.now() - t);
