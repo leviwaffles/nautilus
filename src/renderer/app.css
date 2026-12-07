@@ -151,6 +151,20 @@ body.dragging #strip, body.tab-drag #strip { -webkit-app-region: no-drag; }
 #shield-btn.off svg { stroke-dasharray: 1.5 1.5; }
 #shield-btn .n.tick { animation: fadeIn var(--t1) var(--ease); }
 #tools { display: flex; align-items: center; gap: var(--s5); }
+/* Bookmark bloom: the ribbon fills, turns 89deg and overshoots by 1 + 0.618^3 while a golden
+   spiral draws out from its centre through the Fibonacci squares, then fades. */
+#star-btn { position: relative; overflow: visible; }
+#star-btn.on, #star-btn.on:hover { border-color: transparent; }
+#star-btn .rib { transform-box: fill-box; transform-origin: 50% 50%; }
+#star-btn .rib path { transition: fill var(--t3) var(--ease); }
+#star-btn.on .rib path { fill: currentColor; }
+#star-btn .bloom { position: absolute; left: -16.5px; top: -6.5px; overflow: visible; pointer-events: none; }
+#star-btn .bloom path { stroke-dasharray: 100 100; stroke-dashoffset: 100; opacity: 0; }
+#star-btn.blooming .bloom path { animation: bloomDraw 987ms var(--ease) forwards; }
+#star-btn.blooming .rib { animation: ribbonTurn 610ms var(--ease); }
+@keyframes bloomDraw { 0% { stroke-dashoffset: 100; opacity: 1; } 61.8% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes ribbonTurn { 0% { transform: scale(.618) rotate(-89deg); } 61.8% { transform: scale(1.0902) rotate(5deg); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { #star-btn.blooming .bloom path, #star-btn.blooming .rib { animation: none; } }
 #zoom-chip { padding: 0 var(--s5); border-radius: var(--radius); border: 1px solid var(--ink); line-height: 19px; display: none; }
 #zoom-chip.show { display: block; animation: fadeIn var(--t2) var(--ease); }
 

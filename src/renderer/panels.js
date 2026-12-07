@@ -173,8 +173,18 @@
     if (!t || !t.url) return;
     const hit = App.flatBookmarks().find((b) => b.url === t.url);
     if (hit) { removeNode(hit.id); U.toast('Bookmark removed'); }
-    else { App.bookmarks.children.unshift({ id: bid(), title: t.title || U.pretty(t.url), url: t.url, at: Date.now() }); U.toast('Bookmarked'); }
+    else { App.bookmarks.children.unshift({ id: bid(), title: t.title || U.pretty(t.url), url: t.url, at: Date.now() }); U.toast('Bookmarked'); App.bookmarkBloom(); }
     saveBookmarks();
+  };
+  // The bloom plays only when a page is added, never when the toolbar redraws.
+  App.bookmarkBloom = () => {
+    const b = document.getElementById('star-btn');
+    if (!b || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    b.classList.remove('blooming');
+    void b.offsetWidth;
+    b.classList.add('blooming');
+    clearTimeout(b._bloomT);
+    b._bloomT = setTimeout(() => b.classList.remove('blooming'), 987);
   };
   App.addBookmarks = (folderTitle, nodes) => {
     App.bookmarks.children.push({ id: bid(), title: folderTitle, children: nodes });
