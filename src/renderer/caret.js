@@ -21,6 +21,9 @@
       input.addEventListener('keydown', () => requestAnimationFrame(upd));
       input.addEventListener('mousedown', () => requestAnimationFrame(upd));
       input.addEventListener('blur', () => this.hide());
+      // Focus can jump straight into a page (a webview) without the field seeing a blur.
+      window.addEventListener('blur', () => this.hide());
+      window.addEventListener('focus', upd);
       document.addEventListener('selectionchange', () => { if (document.activeElement === input) upd(); });
       new ResizeObserver(upd).observe(input);
       // Fonts load once; measure again afterwards.
@@ -36,7 +39,7 @@
 
     update() {
       const inp = this.input;
-      if (document.activeElement !== inp) return this.hide();
+      if (document.activeElement !== inp || !document.hasFocus()) return this.hide();
       const start = inp.selectionStart ?? 0, end = inp.selectionEnd ?? 0;
       if (start !== end) return this.hide();
       ctx.font = this.font();

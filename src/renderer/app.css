@@ -126,11 +126,11 @@ body.dragging #strip, body.tab-drag #strip { -webkit-app-region: no-drag; }
 .caret {
   position: absolute; left: 0; top: 50%; width: 1px; background: var(--ink); pointer-events: none;
   transition: transform var(--t1) var(--ease), height var(--t1) var(--ease);
-  animation: caretA var(--t-fade) ease-in-out var(--t-fade-delay) infinite alternate;
   opacity: 0;
 }
-.caret.show { opacity: 1; }
-.caret.b { animation-name: caretB; }
+/* The fade only runs while the caret is shown; a hidden caret must stay invisible. */
+.caret.show { opacity: 1; animation: caretA var(--t-fade) ease-in-out var(--t-fade-delay) infinite alternate; }
+.caret.show.b { animation-name: caretB; }
 @keyframes caretA { 0%, 38% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes caretB { 0%, 38% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .caret { animation: none !important; transition: none !important; } }

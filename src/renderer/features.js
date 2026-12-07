@@ -258,7 +258,7 @@
         { divider: true },
         { label: App.isBookmarked(t.url) ? 'Remove bookmark' : 'Bookmark this page', key: 'Ctrl + D', act: () => App.toggleBookmark() },
         { label: t.reader ? 'Leave reader mode' : 'Reader mode', key: 'F9', act: () => cmds.reader() },
-        { label: 'Picture in picture', disabled: !t.audible, act: () => pip(t) },
+        p.mediaType === 'video' ? null : { label: 'Picture in picture', disabled: !t.audible, act: () => pip(t) },
         { label: 'Find in page', key: 'Ctrl + F', act: () => cmds.find() },
         { label: 'Print…', key: 'Ctrl + P', act: () => cmds.print() },
         { label: 'Save as PDF…', act: () => savePdf(t) },
@@ -380,11 +380,16 @@
   // ---------- drag a link (or a file) onto the tab strip to open it ----------
   const strip = $('strip');
   const hint = $('drop-hint');
-  let dragDepth = 0;
-  window.addEventListener('dragenter', () => { dragDepth++; document.body.classList.add('dragging'); });
-  window.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) { document.body.classList.remove('dragging'); hint.classList.remove('show'); } });
-  window.addEventListener('drop', () => { dragDepth = 0; document.body.classList.remove('dragging'); hint.classList.remove('show'); });
-  window.addEventListener('dragend', () => { dragDepth = 0; document.body.classList.remove('dragging'); hint.classList.remove('show'); });
+  // While something is dragged over the window, the strip stops being a window-move
+  // area (Windows would otherwise swallow the drop). dragleave is unreliable at that
+  // edge, so the state ends a moment after the last dragover instead.
+  let dragTimer = null;
+  const endDrag = () => { clearTimeout(dragTimer); document.body.classList.remove('dragging'); hint.classList.remove('show'); };
+  const keepDrag = () => { document.body.classList.add('dragging'); clearTimeout(dragTimer); dragTimer = setTimeout(endDrag, 377); };
+  window.addEventListener('dragenter', keepDrag);
+  window.addEventListener('dragover', keepDrag);
+  window.addEventListener('drop', endDrag);
+  window.addEventListener('dragend', endDrag);
   function dropIndex(x) {
     const els = App.tabs.map((t) => t.el);
     for (let i = 0; i < els.length; i++) { const r = els[i].getBoundingClientRect(); if (x < r.left + r.width / 2) return i; }

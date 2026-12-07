@@ -72,6 +72,7 @@
     if (prev && prev !== t) { prev.lastActive = Date.now(); prev.addrDraft = document.activeElement === $('addr') ? $('addr').value : null; }
     App.activeId = id;
     t.lastActive = Date.now();
+    setStatus('');
     if (t.url && !t.wv) ensureWebview(t);
     App.tabs.forEach((x) => { if (x.wv) x.wv.classList.toggle('active', x === t && !!x.url); });
     renderTabs();
@@ -199,6 +200,7 @@
       App.showError && App.showError(t);
     });
     wv.addEventListener('update-target-url', (e) => { if (isActive()) setStatus(e.url); });
+    wv.addEventListener('mouseleave', () => setStatus(''));
     wv.addEventListener('enter-html-full-screen', () => document.body.classList.add('fs'));
     wv.addEventListener('leave-html-full-screen', () => document.body.classList.remove('fs'));
     wv.addEventListener('context-menu', (e) => App.pageMenu && App.pageMenu(t, e.params));
