@@ -35,13 +35,14 @@ body.dragging #strip, body.tab-drag #strip { -webkit-app-region: no-drag; }
   position: relative; flex: 0 1 auto; width: 233px; max-width: 233px; min-width: 34px;
   margin: var(--s3) 0; border-radius: var(--radius); border: 1px solid transparent;
   display: flex; align-items: center; color: var(--paper); background: transparent;
-  transition: background-color var(--t2) var(--ease), color var(--t2) var(--ease), border-color var(--t2) var(--ease), transform var(--t3) var(--ease), max-width var(--t3) var(--ease), flex-basis var(--t3) var(--ease), opacity var(--t2) var(--ease);
+  transition: background-color var(--t2) var(--ease), color var(--t2) var(--ease), border-color var(--t2) var(--ease), transform var(--t3) var(--ease), max-width var(--t3) var(--ease), min-width var(--t3) var(--ease), flex-basis var(--t3) var(--ease), margin var(--t3) var(--ease), border-color var(--t2) var(--ease), opacity var(--t2) var(--ease);
   animation: tabIn var(--t3) var(--ease);
 }
+.tab.settled { animation: none; }
 .tab:hover { border-color: var(--paper); }
 .tab.active { background: var(--paper); color: var(--ink); border-color: var(--paper); }
 .tab.pinned { flex: 0 0 34px; width: 34px; max-width: 34px; }
-.tab.closing { max-width: 0; min-width: 0; flex-basis: 0; opacity: 0; margin-left: calc(var(--s5) * -1); border-color: transparent; }
+.tab.closing { max-width: 0; min-width: 0; flex-basis: 0; opacity: 0; margin-left: calc(var(--s5) * -1); border-color: transparent; pointer-events: none; overflow: hidden; }
 .tab.dragging { transition: background-color var(--t2) var(--ease), color var(--t2) var(--ease); z-index: 2; }
 .tab.drop-target { border-color: var(--paper); }
 .tab .hit { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: var(--s8); padding-left: var(--s13); text-align: left; }
@@ -142,6 +143,13 @@ body.dragging #strip, body.tab-drag #strip { -webkit-app-region: no-drag; }
 .field input { flex: 1; min-width: 0; height: 100%; }
 #addr { font-size: var(--fs-1); }
 #addr-tools { display: flex; align-items: center; gap: var(--s3); }
+/* Blocker: a shield with the number blocked on this page. Dashed when the site is allowed. */
+#shield-btn { width: auto; min-width: 21px; padding: 0 var(--s3); gap: var(--s2); display: flex; align-items: center; justify-content: center; }
+#shield-btn[hidden] { display: none; }
+#shield-btn .n { font-size: 11px; line-height: 1; font-variant-numeric: tabular-nums; }
+#shield-btn .n:empty { display: none; }
+#shield-btn.off svg { stroke-dasharray: 1.5 1.5; }
+#shield-btn .n.tick { animation: fadeIn var(--t1) var(--ease); }
 #tools { display: flex; align-items: center; gap: var(--s5); }
 #zoom-chip { padding: 0 var(--s5); border-radius: var(--radius); border: 1px solid var(--ink); line-height: 19px; display: none; }
 #zoom-chip.show { display: block; animation: fadeIn var(--t2) var(--ease); }

@@ -262,7 +262,7 @@
   ];
   VIEWS.shortcuts = () => ({
     title: 'Shortcuts',
-    body: SHORTCUTS.map(([group, list]) => [h('div.group-label', { text: group }), ...list.map(([a, k]) => row({ a, c: h('kbd', { text: k }) }))])
+    body: SHORTCUTS.map(([group, list]) => [h('div.group-label', { text: group }), ...list.map(([a, k]) => row({ a, c: h('kbd', { text: k }) }))]).flat()
   });
 
   // ---------------- history ----------------

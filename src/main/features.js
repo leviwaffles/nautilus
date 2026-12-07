@@ -32,6 +32,18 @@ function init(c) {
     return Array.isArray(j) && Array.isArray(j[1]) ? j[1].map(String) : [];
   });
 
+  // Per-site switch for the blocker. Returns the new allow list.
+  handle('adblock-site', (_e, host, allow) => {
+    host = String(host || '').toLowerCase().replace(/^www\./, '');
+    if (!host) return allowList();
+    const list = allowList().filter((h) => h !== host);
+    if (allow) list.push(host);
+    store.write('adblock-allow', list);
+    c.broadcast('store-changed', { name: 'adblock-allow', value: list });
+    return list;
+  });
+  handle('adblock-counts', () => Object.fromEntries(blockCounts));
+
   handle('choose-folder', async (e) => {
     const win = BrowserWindow.fromWebContents(e.sender);
     const r = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'] });
@@ -209,22 +221,110 @@ async function loadSavedExtensions() {
 }
 
 // ---------- ad and tracker blocking ----------
+// EasyList, EasyPrivacy and uBlock's privacy lists through Ghostery's engine: network requests,
+// cosmetic hiding and scriptlets. Sites on the allow list are left alone. Blocked requests are
+// counted per page and sent to the window so the address bar can show the number.
+const blockCounts = new Map();           // webContents id -> requests blocked on the current page
+const dirtyCounts = new Set();
+let countTimer = null;
+const COSMETIC = ['@ghostery/adblocker/inject-cosmetic-filters', '@ghostery/adblocker/is-mutation-observer-enabled'];
+
+function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } }
+function allowList() { return ctx ? ctx.store.read('adblock-allow', []) : []; }
+function isAllowedHost(h) {
+  if (!h) return false;
+  return allowList().some((a) => h === a || h.endsWith('.' + a));
+}
+// The page a request belongs to is the top document of its webContents.
+function pageHost(id) {
+  if (!id) return '';
+  const wc = webContents.fromId(id);
+  return wc && !wc.isDestroyed() ? hostOf(wc.getURL()) : '';
+}
+function flushCounts() {
+  countTimer = null;
+  const counts = {};
+  for (const id of dirtyCounts) counts[id] = blockCounts.get(id) || 0;
+  dirtyCounts.clear();
+  if (ctx) ctx.broadcast('feature-event', { type: 'blocked', counts });
+}
+function markCount(id) {
+  dirtyCounts.add(id);
+  if (!countTimer) countTimer = setTimeout(flushCounts, 233);
+}
+// Count each blocked address once per page: some pages retry a blocked request in a loop.
+const blockSeen = new Map();             // webContents id -> addresses already counted
+function bump(id, url) {
+  if (!id) return;
+  let seen = blockSeen.get(id);
+  if (!seen) blockSeen.set(id, (seen = new Set()));
+  if (seen.has(url) || seen.size > 4181) return;
+  seen.add(url);
+  blockCounts.set(id, seen.size);
+  markCount(id);
+}
+// A new page starts a new count.
+app.on('web-contents-created', (_e, wc) => {
+  if (wc.getType() !== 'webview') return;
+  const id = wc.id;
+  wc.on('did-start-navigation', (d) => {
+    if (d.isMainFrame && !d.isSameDocument) { blockCounts.set(id, 0); blockSeen.delete(id); markCount(id); }
+  });
+  wc.once('destroyed', () => { blockCounts.delete(id); blockSeen.delete(id); dirtyCounts.delete(id); });
+});
+
 async function getBlocker() {
   if (blocker) return blocker;
   const { ElectronBlocker } = require('@ghostery/adblocker-electron');
   const cache = path.join(app.getPath('userData'), 'adblock-engine.bin');
-  blocker = await ElectronBlocker.fromPrebuiltAdsAndTracking(net.fetch.bind(net), {
+  const b = await ElectronBlocker.fromPrebuiltAdsAndTracking(net.fetch.bind(net), {
     path: cache,
     read: fs.promises.readFile,
     write: fs.promises.writeFile
   });
+  // Wrap the engine's handlers: skip allowed sites, and count what gets blocked.
+  const onReq = b.onBeforeRequest, onHead = b.onHeadersReceived, onCos = b.onInjectCosmeticFilters;
+  b.onBeforeRequest = (details, cb) => {
+    const id = details.webContentsId;
+    if (details.resourceType !== 'mainFrame' && isAllowedHost(pageHost(id))) return cb({});
+    onReq(details, (r) => { if (r && (r.cancel || r.redirectURL)) bump(id, details.url); cb(r); });
+  };
+  b.onHeadersReceived = (details, cb) => {
+    if (isAllowedHost(hostOf(details.url)) || isAllowedHost(pageHost(details.webContentsId))) return cb({});
+    onHead(details, cb);
+  };
+  b.onInjectCosmeticFilters = async (event, url, msg) => {
+    let top = '';
+    try { top = hostOf(event.sender.getURL()); } catch (e) {}
+    if (isAllowedHost(top) || isAllowedHost(hostOf(url))) return;
+    return onCos(event, url, msg);
+  };
+  blocker = b;
   return blocker;
+}
+// The engine registers one pair of IPC handlers per session, and Electron allows only one handler
+// per channel, so the second session (a private window) would fail. Clear them before each
+// enable, and put them back after a disable while other sessions still block.
+function rehandleCosmetic(b) {
+  const { ipcMain } = require('electron');
+  for (const c of COSMETIC) ipcMain.removeHandler(c);
+  ipcMain.handle(COSMETIC[0], (e, url, msg) => b.onInjectCosmeticFilters(e, url, msg));
+  ipcMain.handle(COSMETIC[1], (e) => b.onIsMutationObserverEnabled(e));
 }
 async function applyBlocking(ses, on) {
   try {
     const b = await getBlocker();
-    if (on && !blockedSessions.has(ses)) { b.enableBlockingInSession(ses); blockedSessions.add(ses); }
-    if (!on && blockedSessions.has(ses)) { b.disableBlockingInSession(ses); blockedSessions.delete(ses); }
+    const { ipcMain } = require('electron');
+    if (on && !blockedSessions.has(ses)) {
+      for (const c of COSMETIC) ipcMain.removeHandler(c);
+      b.enableBlockingInSession(ses);
+      blockedSessions.add(ses);
+    }
+    if (!on && blockedSessions.has(ses)) {
+      b.disableBlockingInSession(ses);
+      blockedSessions.delete(ses);
+      if (blockedSessions.size) rehandleCosmetic(b);
+    }
   } catch (e) { console.error('adblock', e.message); }
 }
 

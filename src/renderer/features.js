@@ -333,6 +333,53 @@
   // Tabs that finish in the background start from the first step next time.
   App.inits.push(() => setInterval(() => App.tabs.forEach((x) => { if (!x.loading) x.loadStep = null; }), 2584));
 
+  // ---------- ad and tracker blocker: count on the shield, per-site switch ----------
+  App.blocked = {};
+  App.adAllow = [];
+  const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+  const siteAllowed = (h) => !!h && App.adAllow.some((a) => h === a || h.endsWith('.' + a));
+  const wcIdOf = (t) => { try { return t && t.wv && t.ready ? t.wv.getWebContentsId() : 0; } catch (e) { return 0; } };
+  App.updateShield = (t) => {
+    const b = $('shield-btn');
+    const isPage = !!t && !!t.url && /^https?:/.test(t.url);
+    b.hidden = !isPage || App.settings.adblock === false;
+    if (b.hidden) return;
+    const host = hostOf(t.url), off = siteAllowed(host);
+    const n = off ? 0 : (App.blocked[wcIdOf(t)] || 0);
+    b.classList.toggle('off', off);
+    const span = b.querySelector('.n'), text = n ? String(n > 999 ? '999+' : n) : '';
+    if (span.textContent !== text) span.textContent = text;
+    const label = off ? 'Ads allowed on ' + host : n ? n + ' ads and trackers blocked' : 'Ads and trackers blocked';
+    b.setAttribute('aria-label', label); b.title = label;
+  };
+  $('shield-btn').addEventListener('click', () => {
+    const t = App.active();
+    if (!t || !t.url) return;
+    const host = hostOf(t.url), off = siteAllowed(host);
+    const n = App.blocked[wcIdOf(t)] || 0;
+    const r = $('shield-btn').getBoundingClientRect();
+    U.menu(r.left, r.bottom + 5, [
+      { label: off ? 'Blocking is off on ' + host : (n === 1 ? '1 ad or tracker blocked' : n + ' ads and trackers blocked'), disabled: true },
+      { divider: true },
+      { label: off ? 'Block ads on this site' : 'Allow ads on this site', act: async () => {
+        App.adAllow = await api.invoke('adblock-site', host, !off);
+        App.updateToolbar();
+        t.wv.reload();
+      } }
+    ]);
+  });
+  App.inits.push(async () => {
+    App.adAllow = await api.storeRead('adblock-allow', []);
+    App.blocked = await api.invoke('adblock-counts').catch(() => ({})) || {};
+    api.onStoreChanged(({ name, value }) => { if (name === 'adblock-allow') { App.adAllow = value || []; App.updateToolbar(); } });
+    api.onFeature((ev) => {
+      if (!ev || ev.type !== 'blocked') return;
+      Object.assign(App.blocked, ev.counts);
+      const t = App.active();
+      if (t && ev.counts[wcIdOf(t)] != null) App.updateShield(t);
+    });
+  });
+
   // ---------- updates: a downloaded version is announced once, and Settings > About installs it ----------
   App.inits.push(() => {
     let told = '';

@@ -238,7 +238,17 @@
     // Keep closing tabs where they are until their animation ends.
     const current = [...box.children].filter((c) => c.classList.contains('tab') && !c.classList.contains('closing'));
     const same = current.length === want.length && current.every((c, i) => c === want[i]);
-    if (!same) want.forEach((el) => box.append(el));
+    // Move only tabs that are out of place: re-inserting a tab restarts its entry animation,
+    // which made every tab slide in again when one was added.
+    if (!same) {
+      let prev = null;
+      want.forEach((el) => {
+        let next = prev ? prev.nextElementSibling : box.firstElementChild;
+        while (next && next.classList.contains('closing')) next = next.nextElementSibling;
+        if (next !== el) box.insertBefore(el, prev ? prev.nextSibling : box.firstChild);
+        prev = el;
+      });
+    }
     const width = box.parentElement.clientWidth - 34 * 4 - 55 * 3 - 13;
     const per = App.tabs.filter((t) => !t.pinned).length;
     const pinnedW = App.tabs.filter((t) => t.pinned).length * 39;
@@ -253,6 +263,7 @@
 
   function buildTab(t) {
     const el = h('div.tab', { role: 'tab' });
+    el.addEventListener('animationend', (e) => { if (e.target === el && e.animationName === 'tabIn') el.classList.add('settled'); });
     const hit = h('button.hit', { type: 'button' });
     const ico = h('span.ico');
     const title = h('span.title');
@@ -362,6 +373,7 @@
     $('star-btn').classList.toggle('on', !!starred);
     $('star-btn').setAttribute('aria-pressed', starred ? 'true' : 'false');
     $('pip-btn').hidden = !t.audible;
+    App.updateShield && App.updateShield(t);
     App.updateZoomChip && App.updateZoomChip(t);
     document.title = (t.title || 'New tab') + ' · ' + (App.name || 'Nautilus');
   }
@@ -563,7 +575,7 @@
     App.version = info.version;
     if (IS_PRIVATE) { $('private-label').hidden = false; document.body.classList.add('private'); }
     App.settings = await api.settingsRead();
-    api.onSettings((s) => { App.settings = s; App.onSettingsChanged && App.onSettingsChanged(s); });
+    api.onSettings((s) => { App.settings = s; App.onSettingsChanged && App.onSettingsChanged(s); updateToolbar(); });
     for (const f of App.inits || []) { try { await f(); } catch (e) { console.error(e); } }
     const tabs = (boot.tabs || []).filter((t) => t && t.url);
     if (tabs.length) {
