@@ -5,11 +5,13 @@ const fs = require('fs');
 const path = require('path');
 
 const LIMIT = 1024 * 1024;
-let file = null;
+let file = null, base = null;
 
 function target() {
-  if (file) return file;
-  const dir = path.join(app.getPath('userData'), 'logs');
+  const ud = app.getPath('userData');
+  if (file && base === ud) return file;
+  base = ud;
+  const dir = path.join(ud, 'logs');
   fs.mkdirSync(dir, { recursive: true });
   file = path.join(dir, 'nautilus.log');
   return file;

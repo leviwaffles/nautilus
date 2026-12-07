@@ -6,6 +6,9 @@ const fs = require('fs');
 const store = require('./store');
 const { APP_NAME } = require('./brand');
 const log = require('./log');
+const T0 = Date.now();
+const perf = (what) => { if (process.env.MB_PERF) log('PERF-MAIN', what, (Date.now() - T0) + 'ms'); };
+perf('main.js loaded');
 
 const PAPER = '#FCFBF4';
 
@@ -74,7 +77,16 @@ function createWindow({ tabs = null, active = 0, isPrivate = false, bounds = nul
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'), {
     query: { private: isPrivate ? '1' : '0', partition, boot: JSON.stringify({ tabs, active }) }
   });
-  win.once('ready-to-show', () => { if (maximized) win.maximize(); win.show(); });
+  win.once('ready-to-show', () => { perf('ready-to-show'); if (maximized) win.maximize(); win.show(); });
+  if (process.env.MB_PERF) {
+    win.webContents.once('did-finish-load', () => perf('ui did-finish-load'));
+    ipcMain.removeAllListeners('perf-metrics');
+    ipcMain.on('perf-metrics', () => {
+      const m = app.getAppMetrics();
+      const mb = m.reduce((s, p) => s + (p.memory ? p.memory.workingSetSize : 0), 0) / 1024;
+      log('PERF-MAIN metrics', m.length + ' processes', Math.round(mb) + ' MB', m.map((p) => p.type + ':' + Math.round((p.memory ? p.memory.workingSetSize : 0) / 1024) + 'MB/' + p.cpu.percentCPUUsage.toFixed(1) + '%').join(' '));
+    });
+  }
   win.on('maximize', () => win.webContents.send('window-state', { maximized: true }));
   win.on('unmaximize', () => win.webContents.send('window-state', { maximized: false }));
   win.on('enter-full-screen', () => win.webContents.send('window-state', { fullscreen: true }));
@@ -453,6 +465,7 @@ app.on('second-instance', (_e, argv) => {
 });
 
 app.whenReady().then(() => {
+  perf('app ready');
   setupSession(session.fromPartition('persist:main'), false);
   require('./features').init({ ipcMain, settings, store, broadcast, createWindow, windows });
   const urls = urlArgs(process.argv);

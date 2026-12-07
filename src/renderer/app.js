@@ -85,8 +85,6 @@
     else if (t.addrDraft) { $('addr').focus(); $('addr').value = t.addrDraft; }
     else if (document.activeElement === $('addr') || document.activeElement === $('nt-q')) { document.activeElement.blur(); }
     if (t.wv && t.url && !t.addrDraft) setTimeout(() => { try { if (document.activeElement !== $('addr')) t.wv.focus(); } catch (e) {} }, 0);
-    // Keep the active tab in view in an overflowing strip.
-    if (t.el) t.el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     saveState();
   }
   App.selectTab = selectTab;
@@ -222,7 +220,17 @@
   }
 
   // ---------- tab strip ----------
+  // Tab elements are made at once (callers use t.el), but laying out the strip is
+  // batched: opening or closing many tabs in one go costs one layout, not one per tab.
+  let stripQueued = false;
   function renderTabs() {
+    App.tabs.forEach((t) => { if (!t.el) t.el = buildTab(t); });
+    if (stripQueued) return;
+    stripQueued = true;
+    queueMicrotask(layoutStrip);
+  }
+  function layoutStrip() {
+    stripQueued = false;
     const box = $('tabs');
     const want = App.tabs.map((t) => { if (!t.el) t.el = buildTab(t); renderTab(t); return t.el; });
     // Keep closing tabs where they are until their animation ends.
@@ -234,8 +242,12 @@
     const pinnedW = App.tabs.filter((t) => t.pinned).length * 39;
     const each = per ? (width - pinnedW) / per - 5 : 233;
     App.tabs.forEach((t) => t.el.classList.toggle('narrow', each < 89 && !t.pinned));
+    // Keep the active tab in view in an overflowing strip.
+    const a = active();
+    if (a && a.el && each < 34) a.el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   App.renderTabs = renderTabs;
+  window.addEventListener('resize', () => renderTabs());
 
   function buildTab(t) {
     const el = h('div.tab', { role: 'tab' });
@@ -455,7 +467,6 @@
     }
     if ('fullscreen' in s) document.body.classList.toggle('fullscreen', s.fullscreen);
   });
-  window.addEventListener('resize', U.debounce(renderTabs, 89));
 
   // ---------- commands (keyboard shortcuts arrive from the main process) ----------
   function command(cmd, e) {

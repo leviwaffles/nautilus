@@ -60,6 +60,19 @@
   };
   $('scrim').addEventListener('mousedown', () => App.closePanel());
 
+  // The very first panel animation cost a ~67ms frame (the compositor sets up the
+  // shadowed, scaling layer). Play it once, invisibly, while the browser is idle.
+  App.inits.push(() => {
+    const warm = () => {
+      if (open) return;
+      const w = h('div.panel', { 'aria-hidden': 'true', style: { opacity: '0.01', pointerEvents: 'none' } },
+        h('div.panel-head', null, h('h2', { text: 'Bookmarks' })), h('div.panel-body', null, h('div', { text: 'History' })));
+      $('panel-host').append(w);
+      setTimeout(() => w.remove(), 377);
+    };
+    (window.requestIdleCallback || setTimeout)(warm, { timeout: 1597 });
+  });
+
   // Re-render only if the given section is open.
   App.refreshPanel = (key) => { if (open && (!key || key === open)) render(true); };
 
