@@ -1,0 +1,55 @@
+/* Design tokens. Everything visual comes from here.
+   Two colours only, golden-ratio type, Fibonacci spacing and timing. */
+
+/* The UI font: change the @font-face src and --font to swap it everywhere. */
+@font-face {
+  font-family: 'UI';
+  src: url('../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: block;
+}
+
+:root {
+  --font: 'UI', system-ui, sans-serif;
+
+  /* colour: paper ~80 %, ink ~20 % */
+  --paper: #FCFBF4;
+  --ink: #272727;
+
+  /* type: 13 → 21 → 34 (× ~1.618) */
+  --fs-1: 13px;
+  --fs-2: 21px;
+  --fs-3: 34px;
+  --lh-1: 21px;
+  --lh-2: 34px;
+
+  /* Fibonacci spacing */
+  --s1: 1px;
+  --s2: 2px;
+  --s3: 3px;
+  --s5: 5px;
+  --s8: 8px;
+  --s13: 13px;
+  --s21: 21px;
+  --s34: 34px;
+  --s55: 55px;
+  --s89: 89px;
+
+  --radius: 8px;
+  --bar: 34px;          /* tab strip and toolbar height */
+  --panel-w: 377px;
+  --phi: 1.618;
+
+  /* Fibonacci timing on a golden ease */
+  --t1: 89ms;
+  --t2: 144ms;
+  --t3: 233ms;
+  --t-fade: 987ms;
+  --t-fade-delay: 377ms;
+  --ease: cubic-bezier(0.236, 0.618, 0.382, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --t1: 0ms; --t2: 0ms; --t3: 0ms; }
+}
