@@ -1,7 +1,7 @@
 {
     "name": "nautilus",
     "productName": "Nautilus",
-    "version": "0.2.12",
+    "version": "0.2.13",
     "description": "Nautilus: a minimal two-colour browser for Windows.",
     "main": "src/main/main.js",
     "private": true,
@@ -91,6 +91,21 @@
                 "repo": "nautilus",
                 "releaseType": "release"
             }
-        ]
+        ],
+        "linux": {
+            "icon": "build/icon.png",
+            "target": [
+                {
+                    "target": "AppImage",
+                    "arch": [
+                        "x64"
+                    ]
+                }
+            ],
+            "category": "Network",
+            "executableName": "nautilus",
+            "synopsis": "A minimal two-colour browser",
+            "artifactName": "Nautilus-${version}.${ext}"
+        }
     }
 }

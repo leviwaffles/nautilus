@@ -144,3 +144,21 @@ document.addEventListener('submit', (e) => {
   });
   if (Object.keys(values).length >= 2) send('autofill-save', values);
 }, true);
+
+// ---------- thin scrollbars that show while scrolling, then fade ----------
+// The thumb's alpha lives in --nautilus-sb on <html>; the page's CSS for the bar reads it.
+(() => {
+  const STEPS = [1, 0.67, 0.33, 0];   // fade out over 233ms once scrolling stops
+  let hideTimer = 0, fadeTimer = 0, shown = false;
+  const set = (a) => { try { document.documentElement.style.setProperty('--nautilus-sb', String(a)); } catch (e) {} };
+  function show() {
+    clearTimeout(hideTimer); clearTimeout(fadeTimer);
+    if (!shown) { shown = true; set(1); }
+    hideTimer = setTimeout(() => {
+      let i = 0;
+      const step = () => { set(STEPS[++i]); if (i < STEPS.length - 1) fadeTimer = setTimeout(step, 78); else shown = false; };
+      step();
+    }, 987);
+  }
+  window.addEventListener('scroll', show, { passive: true, capture: true });
+})();

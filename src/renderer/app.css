@@ -111,6 +111,15 @@ body.dragging #strip, body.tab-drag #strip { -webkit-app-region: no-drag; }
 #strip .grow { flex: 1; min-width: var(--s34); }
 .winctl { width: 55px; }
 .winctl.close:hover { background: var(--paper); color: var(--ink); }
+/* One tab: no strip. Its buttons sit at the end of the toolbar, which drags the window. */
+body.solo #strip { display: none; }
+body.solo #toolbar { -webkit-app-region: drag; padding-right: 0; }
+body.solo #toolbar > * { -webkit-app-region: no-drag; }
+body.solo #toolbar .strip-btn { height: 28px; margin: 0; width: 34px; color: var(--ink); }
+body.solo #toolbar #new-tab { margin-left: var(--s8); }
+body.solo #toolbar .winctl { align-self: stretch; height: auto; border-radius: 0; border: 0; }
+body.solo #toolbar .winctl.close:hover { background: var(--ink); color: var(--paper); }
+body.solo #toolbar .winctl[data-win=min] { margin-left: var(--s13); }
 #private-label { align-self: center; padding: 0 var(--s13); font-weight: 600; white-space: nowrap; }
 
 /* ---------- toolbar ---------- */

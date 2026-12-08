@@ -245,6 +245,17 @@ function setupSession(ses, isPrivate) {
     const saved = perms[host] && perms[host][permission];
     if (saved === 'allow') return callback(true);
     if (saved === 'block') return callback(false);
+    // Notifications and location are denied without asking. The site is listed in
+    // Settings › Site permissions as blocked, where one click allows it.
+    if (permission === 'notifications' || permission === 'geolocation') {
+      if (!isPrivate) {
+        const all = store.read('permissions', {});
+        all[host] = { ...(all[host] || {}), [permission]: 'block' };
+        store.write('permissions', all);
+        broadcast('store-changed', { name: 'permissions', value: all });
+      }
+      return callback(false);
+    }
     const hostWc = wc.hostWebContents;
     if (!hostWc) return callback(false);
     const reqId = 'perm' + Date.now() + Math.random();
@@ -257,6 +268,7 @@ function setupSession(ses, isPrivate) {
     const perms = store.read('permissions', {});
     const saved = perms[host] && perms[host][permission];
     if (saved === 'block') return false;
+    if (permission === 'notifications' || permission === 'geolocation') return saved === 'allow';
     return true;
   });
 

@@ -164,11 +164,17 @@
     return wv;
   }
 
+  // Thin ink scrollbars on pages. They show while you scroll or hover the bar, then fade (see preload/page.js).
+  const SCROLLBAR_CSS = '::-webkit-scrollbar{width:8px;height:8px;background:transparent}' +
+    '::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}' +
+    '::-webkit-scrollbar-thumb{background-color:rgba(39,39,39,var(--nautilus-sb,0));border:2px solid transparent;border-radius:8px;background-clip:padding-box}' +
+    '::-webkit-scrollbar-thumb:hover,::-webkit-scrollbar-thumb:active{background-color:#272727}' +
+    '::-webkit-scrollbar-button{display:none}';
   function bindWebview(t, wv) {
     const isActive = () => t.id === App.activeId;
     wv.addEventListener('dom-ready', () => {
       t.ready = true;
-      wv.insertCSS('html{scrollbar-color:#272727 #FCFBF4}');
+      wv.insertCSS(SCROLLBAR_CSS);
       wv.setAudioMuted(!!t.muted);
       App.applyZoom && App.applyZoom(t);
       if (isActive()) updateToolbar();
@@ -231,8 +237,21 @@
     stripQueued = true;
     queueMicrotask(layoutStrip);
   }
+  // With one tab the tab strip is hidden: new tab and the window buttons move to the
+  // end of the toolbar, and the toolbar becomes the window's drag area.
+  let solo = null;
+  function updateSolo() {
+    const on = App.tabs.length === 1 && !IS_PRIVATE;
+    if (on === solo) return;
+    solo = on;
+    document.body.classList.toggle('solo', on);
+    const moving = [$('new-tab'), ...document.querySelectorAll('.winctl')];
+    if (on) $('toolbar').append(...moving);
+    else { $('tabs').after($('new-tab')); $('strip').append(...moving.slice(1)); }
+  }
   function layoutStrip() {
     stripQueued = false;
+    updateSolo();
     const box = $('tabs');
     const want = App.tabs.map((t) => { if (!t.el) t.el = buildTab(t); renderTab(t); return t.el; });
     // Keep closing tabs where they are until their animation ends.
