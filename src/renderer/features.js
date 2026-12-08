@@ -400,14 +400,24 @@
   // ---------- updates: a downloaded version is announced once, and Settings > About installs it ----------
   App.inits.push(() => {
     let told = '';
+    const btn = $('update-btn');
+    btn.addEventListener('click', () => { btn.disabled = true; btn.querySelector('span').textContent = 'Restarting…'; api.invoke('install-update'); });
+    const apply = (s) => {
+      if (!s) return;
+      App.updateReady = s.status === 'ready';
+      btn.hidden = !App.updateReady;
+      if (App.updateReady) { btn.title = 'Restart Nautilus now to install ' + s.next; btn.setAttribute('aria-label', btn.title); }
+    };
+    api.invoke('update-state').then(apply).catch(() => {});
     api.onFeature((ev) => {
       if (!ev || ev.type !== 'update') return;
       const s = ev.state;
+      apply(s);
       App.updateReady = s.status === 'ready';
       if (s.status === 'ready') App.updateState = 'Restart to update to ' + s.next;
       else if (s.status === 'downloading') App.updateState = 'Downloading ' + s.next + (s.percent != null ? ' · ' + s.percent + '%' : '');
       if (App.panelName && App.panelName() === 'settings') App.refreshPanel('settings');
-      if (s.status === 'ready' && told !== s.next) { told = s.next; U.toast('Nautilus ' + s.next + ' is ready. It installs when you close Nautilus, or now from Settings.'); }
+      if (s.status === 'ready' && told !== s.next) { told = s.next; U.toast('Nautilus ' + s.next + ' is ready. Press Restart to update, or it installs when you close Nautilus.'); }
     });
   });
   App.inits.push(async () => { App.perms =await api.storeRead('permissions', {}); api.onStoreChanged(({ name, value }) => { if (name === 'permissions') App.perms = value; }); });

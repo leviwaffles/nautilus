@@ -144,6 +144,11 @@
     }
     return r;
   }
+  function updateButton() {
+    const b = h('button.set-update', { text: App.updateState || 'Restart to update' });
+    b.addEventListener('click', (e) => { e.stopPropagation(); b.disabled = true; b.textContent = 'Restarting…'; api.invoke('install-update'); });
+    return b;
+  }
   function sw(on, onToggle, label) {
     const s = h('button.switch', { role: 'switch', 'aria-checked': on ? 'true' : 'false', 'aria-label': label }, h('span'));
     s.addEventListener('click', (e) => { e.stopPropagation(); const v = s.getAttribute('aria-checked') !== 'true'; s.setAttribute('aria-checked', v ? 'true' : 'false'); onToggle(v); });
@@ -449,7 +454,7 @@
       row({ a: 'Import from Chrome or Edge', b: 'Bookmarks and history', c: '›', onClick: () => push({ view: 'import', title: 'Import' }) }),
       row({ a: 'Default browser', b: App.defaultState || 'Open links from other apps here', c: 'Make default  ›', onClick: async () => { const r = await api.invoke('make-default'); if (r) U.toast(r); } }),
       row({ a: 'Clear browsing data', b: 'History, cookies and cache', c: '›', onClick: () => push({ view: 'clear', title: 'Clear browsing data' }) }),
-      row({ a: 'About', b: (App.name || '') + ' ' + (App.version || ''), c: App.updateState || 'Check for updates', onClick: async () => { if (App.updateReady) return api.invoke('install-update'); App.updateState = 'Checking…'; App.refreshPanel('settings'); App.updateState = await api.invoke('check-update'); App.refreshPanel('settings'); } })
+      row({ a: 'About', b: (App.name || '') + ' ' + (App.version || ''), c: App.updateReady ? updateButton() : (App.updateState || 'Check for updates'), onClick: async () => { if (App.updateReady) return api.invoke('install-update'); App.updateState = 'Checking…'; App.refreshPanel('settings'); App.updateState = await api.invoke('check-update'); App.refreshPanel('settings'); } })
     ];
     // A golden rectangle: sections on the left (233px), the chosen section's rows on the right (377px).
     const groups = [

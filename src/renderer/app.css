@@ -153,6 +153,13 @@ body.dragging #strip, body.tab-drag #strip { -webkit-app-region: no-drag; }
 #shield-btn .n:empty { display: none; }
 #shield-btn.off svg { stroke-dasharray: 1.5 1.5; }
 #shield-btn .n.tick { animation: fadeIn var(--t1) var(--ease); }
+/* A downloaded update: a filled button in the toolbar, one click restarts into the new version. */
+#update-btn { height: 28px; padding: 0 var(--s13); margin-right: var(--s8); border-radius: var(--radius); background: var(--ink); color: var(--paper); border: 1px solid var(--ink); display: flex; align-items: center; gap: var(--s5); font-size: var(--fs-1); font-weight: 500; white-space: nowrap; flex-shrink: 0; animation: fadeIn var(--t3) var(--ease); transition: background-color var(--t2) var(--ease), color var(--t2) var(--ease); }
+#update-btn[hidden] { display: none; }
+#update-btn:hover { background: var(--paper); color: var(--ink); }
+#update-btn:active { transform: scale(.966); }
+.set-update { height: 28px; padding: 0 var(--s13); border-radius: var(--radius); background: var(--ink); color: var(--paper); border: 1px solid var(--ink); font-weight: 500; white-space: nowrap; transition: background-color var(--t2) var(--ease), color var(--t2) var(--ease); }
+.set-update:hover { background: var(--paper); color: var(--ink); }
 #tools { display: flex; align-items: center; gap: var(--s5); }
 /* Bookmark bloom: the ribbon fills, turns 89deg and overshoots by 1 + 0.618^3 while a golden
    spiral draws out from its centre through the Fibonacci squares, then fades. */

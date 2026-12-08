@@ -179,6 +179,7 @@ function init(c) {
   updater.start((state) => ctx.broadcast('feature-event', { type: 'update', state }));
   handle('check-update', () => updater.check());
   handle('install-update', () => updater.install());
+  handle('update-state', () => updater.state());
   loadSavedExtensions();
   // Installed copies list themselves under Windows' default browser choices.
   if (app.isPackaged) registerAsBrowser().catch(() => {});
