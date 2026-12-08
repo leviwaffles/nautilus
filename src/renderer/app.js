@@ -237,21 +237,8 @@
     stripQueued = true;
     queueMicrotask(layoutStrip);
   }
-  // With one tab the tab strip is hidden: new tab and the window buttons move to the
-  // end of the toolbar, and the toolbar becomes the window's drag area.
-  let solo = null;
-  function updateSolo() {
-    const on = App.tabs.length === 1 && !IS_PRIVATE;
-    if (on === solo) return;
-    solo = on;
-    document.body.classList.toggle('solo', on);
-    const moving = [$('new-tab'), ...document.querySelectorAll('.winctl')];
-    if (on) $('toolbar').append(...moving);
-    else { $('tabs').after($('new-tab')); $('strip').append(...moving.slice(1)); }
-  }
   function layoutStrip() {
     stripQueued = false;
-    updateSolo();
     const box = $('tabs');
     const want = App.tabs.map((t) => { if (!t.el) t.el = buildTab(t); renderTab(t); return t.el; });
     // Keep closing tabs where they are until their animation ends.
