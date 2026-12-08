@@ -71,6 +71,8 @@ function init(c) {
   // ---------- extensions ----------
   handle('ext-list', () => listExtensions());
   handle('ext-open', (e, id, at) => openExtension(e, id, at));
+  // The window tells the extension system which tab is in front.
+  ipcMain.on('feature:ext-select', (_e, wcId) => { const wc = wcId && webContents.fromId(wcId); if (chromeExts && wc && !wc.isDestroyed()) { try { chromeExts.selectTab(wc); } catch (err) {} } });
   handle('ext-load', async (e) => {
     const win = BrowserWindow.fromWebContents(e.sender);
     const r = await dialog.showOpenDialog(win, { title: 'Choose an unpacked extension folder', properties: ['openDirectory'] });
@@ -236,44 +238,79 @@ function extIcon(id) {
   return url;
 }
 
-// Clicking a logo opens the extension's popup next to it, like a toolbar icon in Chrome.
-// Without a popup, its options page opens in a tab instead.
-const popups = new Map();
+// ---------- Chrome extension APIs (chrome.tabs, chrome.windows, action popups) ----------
+// Electron leaves these out; electron-chrome-extensions fills them in so popups like
+// Bitwarden's work. Nautilus tells it about every tab (each webview in the main session)
+// and which one is in front; it asks Nautilus to open, select or close tabs.
+let chromeExts = null;
+const pendingTabs = new Map();           // window UI webContents id -> resolvers waiting for a new tab
+function hostOf2(wc) { try { return wc.hostWebContents || null; } catch (e) { return null; } }
+function winOfTab(wc) { const h = hostOf2(wc); return h ? BrowserWindow.fromWebContents(h) : null; }
+function setupChromeExtensions() {
+  if (chromeExts) return chromeExts;
+  const { ElectronChromeExtensions } = require('electron-chrome-extensions');
+  const ses = mainSession();
+  chromeExts = new ElectronChromeExtensions({
+    session: ses,
+    createTab: (details) => new Promise((resolve, reject) => {
+      const win = (details.windowId && BrowserWindow.fromId(details.windowId)) || BrowserWindow.getFocusedWindow() || [...ctx.windows.values()].map((w) => w.win).find((w) => !w.isDestroyed());
+      if (!win) return reject(new Error('No window'));
+      const list = pendingTabs.get(win.webContents.id) || [];
+      list.push((wc) => resolve([wc, win]));
+      pendingTabs.set(win.webContents.id, list);
+      win.webContents.send('open-url', { url: details.url || 'about:blank', disposition: details.active === false ? 'background-tab' : 'foreground-tab' });
+      setTimeout(() => reject(new Error('Tab did not open')), 13000);
+    }),
+    selectTab: (wc, win) => { if (win && !win.isDestroyed()) win.webContents.send('feature-event', { type: 'ext-tab', act: 'select', id: wc.id }); },
+    removeTab: (wc, win) => { if (win && !win.isDestroyed()) win.webContents.send('feature-event', { type: 'ext-tab', act: 'close', id: wc.id }); },
+    createWindow: async (details) => {
+      const urls = [].concat(details.url || []);
+      return ctx.createWindow({ tabs: urls.map((url) => ({ url })) });
+    },
+    removeWindow: (win) => { if (win && !win.isDestroyed()) win.close(); }
+  });
+  // Popup errors go to the log, so a broken extension window can be traced.
+  chromeExts.on('browser-action-popup-created', (popup) => {
+    const wc = popup && popup.browserWindow && popup.browserWindow.webContents;
+    require('./log')('ext popup opened', popup && popup.extensionId);
+    if (wc) wc.once('did-finish-load', () => require('./log')('ext popup loaded', popup.extensionId));
+    if (wc) wc.on('console-message', (ev) => { if (ev.level === 'error') require('./log')('ext popup', popup.extensionId, String(ev.message).split('\n')[0]); });
+  });
+  // Tabs that already exist.
+  for (const wc of webContents.getAllWebContents()) addChromeTab(wc);
+  return chromeExts;
+}
+function addChromeTab(wc) {
+  if (!chromeExts || wc.getType() !== 'webview' || wc.session !== mainSession()) return;
+  const win = winOfTab(wc);
+  if (!win) return;
+  try { chromeExts.addTab(wc, win); } catch (e) { return; }
+  const list = pendingTabs.get(win.webContents.id);
+  if (list && list.length) list.shift()(wc);
+}
+app.on('web-contents-created', (_e, wc) => {
+  if (wc.getType() !== 'webview') return;
+  wc.once('did-attach', () => addChromeTab(wc));
+});
+// Clicking a logo opens the extension's popup under it, or fires its click event.
 function openExtension(e, id, at) {
-  const info = extInfo(id);
-  if (!info) return { error: 'That extension is gone.' };
-  if (!mainSession().extensions.getExtension(id)) return { error: 'Turn the extension on first.' };
-  const act = info.m.action || info.m.browser_action || {};
-  const popup = act.default_popup;
-  if (!popup) {
-    const opt = (info.m.options_ui && info.m.options_ui.page) || info.m.options_page;
+  const ses = mainSession();
+  const ext = ses.extensions.getExtension(id);
+  if (!ext) return { error: 'Turn the extension on first.' };
+  const m = ext.manifest || {};
+  const act = m.action || m.browser_action;
+  if (!act) {
+    const opt = (m.options_ui && m.options_ui.page) || m.options_page;
     return opt ? { url: `chrome-extension://${id}/${opt.replace(/^\//, '')}` } : { error: 'This extension has no window of its own.' };
   }
-  const parent = BrowserWindow.fromWebContents(e.sender);
-  if (popups.has(id)) { const old = popups.get(id); popups.delete(id); if (!old.isDestroyed()) old.close(); return { ok: true }; }
-  const b = parent.getContentBounds();
-  const w = new BrowserWindow({
-    parent, show: false, frame: false, resizable: false, skipTaskbar: true, minimizable: false, maximizable: false,
-    width: 377, height: 233, x: Math.round(b.x + (at && at.x || 0)), y: Math.round(b.y + (at && at.y || 0)),
-    backgroundColor: '#FCFBF4',
-    webPreferences: { session: mainSession(), sandbox: true, contextIsolation: true }
-  });
-  popups.set(id, w);
-  w.on('closed', () => { if (popups.get(id) === w) popups.delete(id); });
-  w.on('blur', () => { if (!w.isDestroyed() && !w.webContents.isDevToolsOpened()) w.close(); });
-  // Fit the window to the popup's own size, within Chrome's popup limits (800 by 600).
-  const fit = async () => {
-    try {
-      const s = await w.webContents.executeJavaScript('[Math.max(document.documentElement.scrollWidth, document.body ? document.body.scrollWidth : 0), Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0)]');
-      const cw = Math.min(800, Math.max(89, s[0])), ch = Math.min(600, Math.max(34, s[1]));
-      const x = Math.min(b.x + b.width - cw - 8, Math.round(b.x + (at && at.x || 0) - cw));
-      w.setBounds({ x: Math.max(b.x + 8, x), y: Math.round(b.y + (at && at.y || 0)), width: cw, height: ch });
-    } catch (err) {}
-  };
-  w.webContents.on('did-finish-load', async () => { await fit(); if (!w.isDestroyed()) { w.show(); setTimeout(fit, 233); } });
-  w.webContents.on('console-message', (ev) => { if (ev.level === 'error') require('./log')('ext popup', id, String(ev.message).split('\n')[0]); });
-  w.webContents.on('before-input-event', (_ev, input) => { if (input.type === 'keyDown' && input.key === 'Escape') w.close(); });
-  w.loadURL(`chrome-extension://${id}/${popup.replace(/^\//, '')}`);
+  const x = setupChromeExtensions();
+  const tab = at && at.tabId ? webContents.fromId(at.tabId) : null;
+  if (!tab || tab.isDestroyed()) return { error: 'Open a page first, then try again.' };
+  try { x.selectTab(tab); } catch (err) {}
+  const r = at.rect || { x: 0, y: 0, width: 34, height: 34 };
+  try {
+    x.api.browserAction.activateClick({ extensionId: id, tabId: tab.id, anchorRect: { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) }, alignment: 'bottom left' });
+  } catch (err) { require('./log')('ext open', id, err.message); return { error: 'That extension could not open.' }; }
   return { ok: true };
 }
 
@@ -297,6 +334,7 @@ function listExtensions() {
 
 async function loadSavedExtensions() {
   const ses = mainSession();
+  try { setupChromeExtensions(); } catch (e) { require('./log')('chrome extensions', e.message); }
   try {
     const { installChromeWebStore } = require('electron-chrome-web-store');
     await installChromeWebStore({ session: ses, extensionsPath: path.join(app.getPath('userData'), 'Extensions'), autoUpdate: true });

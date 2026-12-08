@@ -374,6 +374,7 @@
     $('star-btn').setAttribute('aria-pressed', starred ? 'true' : 'false');
     $('pip-btn').hidden = !t.audible;
     App.updateShield && App.updateShield(t);
+    App.extSelect && App.extSelect();
     App.updateZoomChip && App.updateZoomChip(t);
     document.title = (t.title || 'New tab') + ' · ' + (App.name || 'Nautilus');
   }

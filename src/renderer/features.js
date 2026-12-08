@@ -380,6 +380,23 @@
     });
   });
 
+  // ---------- extensions asking to select or close a tab, and telling them which tab is in front ----------
+  App.inits.push(() => {
+    const byWc = (id) => App.tabs.find((x) => { try { return x.wv && x.ready && x.wv.getWebContentsId() === id; } catch (e) { return false; } });
+    api.onFeature((ev) => {
+      if (!ev || ev.type !== 'ext-tab') return;
+      const t = byWc(ev.id);
+      if (!t) return;
+      if (ev.act === 'select') App.selectTab(t.id);
+      if (ev.act === 'close') App.closeTab(t.id);
+    });
+    let last = 0;
+    App.extSelect = () => {
+      const t = App.active();
+      let id = 0; try { id = t && t.wv && t.ready ? t.wv.getWebContentsId() : 0; } catch (e) {}
+      if (id && id !== last) { last = id; api.send('ext-select', id); }
+    };
+  });
   // ---------- updates: a downloaded version is announced once, and Settings > About installs it ----------
   App.inits.push(() => {
     let told = '';

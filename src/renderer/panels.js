@@ -292,8 +292,11 @@
     b.addEventListener('click', async (e) => {
       e.stopPropagation();
       const r = b.getBoundingClientRect();
-      const res = await api.invoke('ext-open', x.id, { x: r.right, y: r.bottom + 5 }).catch(() => ({ error: 'That extension could not open.' }));
+      const t = App.active(); let tabId = 0; try { tabId = t && t.wv && t.ready ? t.wv.getWebContentsId() : 0; } catch (err) {}
+      // The popup hangs under the logo, inside the window.
+      const res = await api.invoke('ext-open', x.id, { tabId, rect: { x: r.left, y: r.top, width: r.width, height: r.height } }).catch(() => ({ error: 'That extension could not open.' }));
       if (res && res.url) { App.go(res.url, { newTab: true }); App.closePanel && App.closePanel(); }
+      else if (res && res.ok) App.closePanel && App.closePanel(true);
       else if (res && res.error) U.toast(res.error);
     });
     return b;
